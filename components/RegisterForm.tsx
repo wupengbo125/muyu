@@ -38,7 +38,7 @@ export function RegisterForm() {
 
   return (
     <main className="login-page">
-      <form onSubmit={submit} className="w-full">
+      <form method="post" onSubmit={submit} className="w-full">
         <div className="mb-10 text-center">
           <img src="/wooden-fish.png" alt="" className="login-art" />
           <h1 className="page-title">{siteName}</h1>
@@ -46,10 +46,15 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-5">
-          <label className="block"><span className="field-label">用户名</span>
+          <label htmlFor="username" className="block"><span className="field-label">用户名</span>
           <input
+            id="username"
+            name="username"
             type="text"
             autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="字母、数字、下划线，2-20 位"
@@ -57,8 +62,10 @@ export function RegisterForm() {
             className="field"
           />
           </label>
-          <label className="block"><span className="field-label">密码</span>
+          <label htmlFor="password" className="block"><span className="field-label">密码</span>
           <input
+            id="password"
+            name="password"
             type="password"
             autoComplete="new-password"
             value={password}
