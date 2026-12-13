@@ -134,4 +134,3 @@ pnpm build           # next build --webpack
 - `app/api/auth/**` 登录 / 登出 / me；`app/api/**` 计数器 CRUD / 计数原子累加上报 / 图片 / 图片回显
 - `components/**` 导航、木鱼、念佛逻辑 hook、四页客户端、字幕、登录表单、图片管理
 - `__tests__/**` vitest 单测
-.
