@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import {
   getFishSkin,
   hasSkinStageEffect,
@@ -13,6 +13,8 @@ import { useSkin } from './SkinContext';
 interface Ripple {
   id: number;
 }
+
+const TAP_COOLDOWN_MS = 250;
 
 const SPARK_COUNT: Record<FishSkinEffect, number> = {
   glow: 0,
@@ -28,15 +30,46 @@ const SPARK_COUNT: Record<FishSkinEffect, number> = {
 
 export function WoodenFish({ onTap, disabled, skinId }: { onTap: () => void; disabled?: boolean; skinId?: FishSkinId }) {
   const [ripples, setRipples] = useState<Ripple[]>([]);
+  const [pressed, setPressed] = useState(false);
   const seq = useRef(0);
+  const lastTapAt = useRef(0);
+  const pressTimer = useRef<number | null>(null);
   const { activeSkin } = useSkin();
 
-  const handle = () => {
+  useEffect(() => {
+    return () => {
+      if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+    };
+  }, []);
+
+  const triggerTap = () => {
     if (disabled) return;
+    const now = performance.now();
+    if (now - lastTapAt.current < TAP_COOLDOWN_MS) return;
+    lastTapAt.current = now;
     onTap();
+    setPressed(true);
+    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+    pressTimer.current = window.setTimeout(() => {
+      pressTimer.current = null;
+      setPressed(false);
+    }, 115);
     const id = ++seq.current;
     setRipples((r) => [...r, { id }]);
     window.setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 880);
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (!event.isPrimary) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    triggerTap();
+  };
+
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    // 指针/触控已在 pointerdown 立即触发；此处仅保留键盘（回车/空格，detail === 0）触发。
+    if (event.detail !== 0) return;
+    triggerTap();
   };
 
   const currentSkin = skinId ? getFishSkin(skinId) : activeSkin;
@@ -54,10 +87,12 @@ export function WoodenFish({ onTap, disabled, skinId }: { onTap: () => void; dis
   return (
     <button
       type="button"
-      onClick={handle}
+      onPointerDown={handlePointerDown}
+      onClick={handleClick}
       disabled={disabled}
       aria-label="敲木鱼，念一声"
       className="wooden-fish"
+      data-pressed={pressed ? 'true' : 'false'}
       data-skin-tier={tierKey}
       data-effect={effect}
       style={skinStyle}
