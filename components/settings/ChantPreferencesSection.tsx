@@ -25,6 +25,7 @@ export function ChantPreferencesSection({
   onToggle: (key: PrefKey) => void;
 }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings());
+  const [attentionInput, setAttentionInput] = useState(String(defaultSettings().attentionLevel));
   const [timeZoneInput, setTimeZoneInput] = useState('Asia/Shanghai');
   const [error, setError] = useState('');
   const [timeZoneSaved, setTimeZoneSaved] = useState(false);
@@ -32,6 +33,7 @@ export function ChantPreferencesSection({
   useEffect(() => {
     const loaded = loadSettings();
     setSettings(loaded);
+    setAttentionInput(String(loaded.attentionLevel));
     setTimeZoneInput(loaded.timeZone);
   }, []);
 
@@ -45,11 +47,22 @@ export function ChantPreferencesSection({
     };
     setSettings(merged);
     saveSettings(merged);
+    return merged;
   };
 
   const selectSound = (voice: FishSoundId) => {
     patch({ soundVoice: voice });
     playWoodFish(voice);
+  };
+
+  const commitAttention = () => {
+    if (attentionInput.trim() === '') {
+      setAttentionInput(String(settings.attentionLevel));
+      return;
+    }
+    const parsed = Number(attentionInput);
+    const merged = patch({ attentionLevel: Number.isFinite(parsed) ? parsed : settings.attentionLevel });
+    setAttentionInput(String(merged.attentionLevel));
   };
 
   const saveTimeZone = () => {
@@ -152,8 +165,16 @@ export function ChantPreferencesSection({
               max={600}
               step={1}
               inputMode="numeric"
-              value={settings.attentionLevel}
-              onChange={(event) => patch({ attentionLevel: Number(event.target.value) })}
+              value={attentionInput}
+              onChange={(event) => {
+                const raw = event.target.value;
+                setAttentionInput(raw);
+                if (raw.trim() !== '') {
+                  const parsed = Number(raw);
+                  if (Number.isFinite(parsed)) patch({ attentionLevel: parsed });
+                }
+              }}
+              onBlur={commitAttention}
             />
             <p className="mt-2 text-xs text-muted">
               每隔大约 N 分钟的 80%–120% 随机出现一朵小莲花，点掉才继续，没点掉时不计时、不计数。
