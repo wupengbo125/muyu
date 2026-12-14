@@ -15,6 +15,10 @@ export type PracticeModerationAdapter = (submission: PracticeModerationSubmissio
 
 let adapter: PracticeModerationAdapter = async () => ({ approved: true });
 
+export function getDefaultModerationAdapter(): PracticeModerationAdapter {
+  return adapter;
+}
+
 export function setPracticeModerationAdapter(next: PracticeModerationAdapter): () => void {
   const previous = adapter;
   adapter = next;
@@ -32,7 +36,12 @@ export async function publicContent(db: D1Database, id: string): Promise<Practic
   return JSON.parse(row.approved_snapshot) as Practice;
 }
 
-export async function reviewContent(db: D1Database, id: string, owner: string): Promise<Practice> {
+export async function reviewContent(
+  db: D1Database,
+  id: string,
+  owner: string,
+  moderationAdapter: PracticeModerationAdapter = adapter,
+): Promise<Practice> {
   const row = await ownedRow(db, id, owner);
   const snapshot = contentSnapshot(await ownedContent(db, id, owner));
   const snapshotText = JSON.stringify(snapshot);
@@ -45,7 +54,7 @@ export async function reviewContent(db: D1Database, id: string, owner: string): 
   const pending = await db.prepare('SELECT id FROM practice_reviews WHERE id = ?').bind(reviewId).first();
   if (!pending) throw new PracticeError('内容已修改，请重试送审', 409);
   let decision: { approved: boolean; reason?: string };
-  try { decision = await adapter({ kind: 'practices', id, revision: row.revision, snapshot: JSON.parse(snapshotText) }); }
+  try { decision = await moderationAdapter({ kind: 'practices', id, revision: row.revision, snapshot: JSON.parse(snapshotText) }); }
   catch {
     await db.prepare("UPDATE practice_reviews SET status = CASE WHEN EXISTS (SELECT 1 FROM practices WHERE id = ? AND revision = ? AND review_id = ?) THEN 'error' ELSE 'stale' END, reason = '审核服务不可用', reviewed_at = ? WHERE id = ?").bind(id, row.revision, reviewId, new Date().toISOString(), reviewId).run();
     throw new PracticeError('审核服务不可用，请重试', 502);

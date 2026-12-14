@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import type { D1Database } from './db';
-import type { Content, ContentKind } from './practice-store';
+import { interactionState, type Content, type ContentKind } from './practice-store';
 import { PracticeError } from './practice-http';
 import { publicContent } from './practice-moderation';
-import { interactionState } from './practice-interactions';
 
 export async function discoverContent(db: D1Database, id: string, owner: string | null): Promise<Content> {
   const content = await publicContent(db, id);

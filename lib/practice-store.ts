@@ -3,7 +3,6 @@ import { ulid } from 'ulid';
 import type { D1Database, D1PreparedStatement, R2BucketLike } from './db';
 import type { Practice, PracticeVisibility, PracticeReview } from './practice-types';
 import { PracticeError } from './practice-http';
-import { interactionState } from './practice-interactions';
 
 export const practiceInput = z.object({
   name: z.string().trim().min(1).max(100),
@@ -43,6 +42,15 @@ const todayTotalSql = 'COALESCE((SELECT CASE WHEN today_date = ? THEN today ELSE
 export async function atomic(db: D1Database, statements: D1PreparedStatement[]) {
   if (!db.batch) throw new Error('D1 batch is required');
   return db.batch(statements);
+}
+
+export async function interactionState(db: D1Database, kind: ContentKind, id: string, owner: string | null) {
+  const result = await db.prepare(`SELECT
+    (SELECT COUNT(*) FROM practice_likes WHERE kind = ? AND content_id = ?) AS likes,
+    EXISTS(SELECT 1 FROM practice_likes WHERE kind = ? AND content_id = ? AND owner_id = ?) AS liked,
+    EXISTS(SELECT 1 FROM practice_favorites WHERE kind = ? AND content_id = ? AND owner_id = ?) AS favorited`)
+    .bind(kind, id, kind, id, owner, kind, id, owner).first<{ likes: number; liked: number; favorited: number }>();
+  return { likes: result!.likes, liked: Boolean(result!.liked), favorited: Boolean(result!.favorited) };
 }
 
 function common(row: ContentRow) {
@@ -125,7 +133,7 @@ export async function withdrawContent(db: D1Database, id: string, owner: string)
   return ownedContent(db, id, owner);
 }
 
-export async function deleteContent(db: D1Database, id: string, owner: string, images: R2BucketLike): Promise<void> {
+export async function deleteContent(db: D1Database, id: string, owner: string, images?: R2BucketLike): Promise<void> {
   await ownedRow(db, id, owner);
   const imageRows = (await db.prepare('SELECT r2_key FROM images WHERE counter_id = ?').bind(id).all<{ r2_key: string }>()).results ?? [];
   // 打卡流水可能上万条：分块删，别让一条 DELETE 带着触发器一次清完而超时。
@@ -147,5 +155,7 @@ export async function deleteContent(db: D1Database, id: string, owner: string, i
     db.prepare('DELETE FROM practices WHERE id = ? AND owner_id = ?').bind(id, owner),
   );
   await atomic(db, statements);
-  for (const image of imageRows) await images.delete(image.r2_key).catch(() => {});
+  if (images) {
+    for (const image of imageRows) await images.delete(image.r2_key).catch(() => {});
+  }
 }
