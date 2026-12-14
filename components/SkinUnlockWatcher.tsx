@@ -1,76 +1,46 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
-import {
-  checkNewSkinUnlock,
-  hasSkinStageEffect,
-  saveFishSkin,
-  skinTierKey,
-  skinUnlockTarget,
-  type FishSkin,
-} from '@/lib/fish-skins';
-import { JOURNEY_LEVELS, journeyState } from '@/lib/journey';
-import { JOURNEY_UPDATED_EVENT, refreshJourneyStats } from '@/lib/journey-sync';
-import type { JourneyStats } from '@/lib/journey-stats';
+import { hasSkinStageEffect, skinTierKey, skinUnlockTarget } from '@/lib/fish-skins';
+import { JOURNEY_LEVELS } from '@/lib/journey';
+import { refreshJourneyStats } from '@/lib/journey-sync';
 import { FishStageEffect } from './FishStageEffect';
-
-interface PendingUnlock {
-  skin: FishSkin;
-  cleared: number;
-  seed: number;
-}
+import { useSkin } from './SkinContext';
 
 export function SkinUnlockWatcher() {
   const pathname = usePathname();
-  const [pending, setPending] = useState<PendingUnlock | null>(null);
-
-  useEffect(() => {
-    const onUpdated = (event: Event) => {
-      if (pathname === '/journey') return;
-      const stats = (event as CustomEvent<JourneyStats>).detail;
-      if (!stats || typeof stats.seconds !== 'number') return;
-      const seed = typeof stats.seed === 'number' ? stats.seed : 0;
-      const state = journeyState(stats.seconds);
-      const unlocked = checkNewSkinUnlock(state.totalCleared, seed);
-      if (unlocked) setPending({ skin: unlocked, cleared: state.totalCleared, seed });
-    };
-    window.addEventListener(JOURNEY_UPDATED_EVENT, onUpdated);
-    return () => window.removeEventListener(JOURNEY_UPDATED_EVENT, onUpdated);
-  }, [pathname]);
+  const { pendingUnlock, acknowledgeUnlock } = useSkin();
 
   useEffect(() => {
     if (pathname === '/journey' || pathname.startsWith('/discover')) return;
     void refreshJourneyStats();
   }, [pathname]);
 
+  const visible = Boolean(pendingUnlock) && pathname !== '/journey';
+
   useEffect(() => {
-    if (!pending) return;
+    if (!visible) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPending(null);
+      if (event.key === 'Escape') acknowledgeUnlock(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pending]);
+  }, [visible, acknowledgeUnlock]);
 
-  if (!pending) return null;
+  if (!visible || !pendingUnlock) return null;
 
-  const target = skinUnlockTarget(pending.skin, pending.seed);
+  const target = skinUnlockTarget(pendingUnlock.skin, pendingUnlock.seed);
   const levelName = JOURNEY_LEVELS[target.level - 1]?.name;
-  const tierKey = skinTierKey(pending.skin.tier);
-  const hasFx = hasSkinStageEffect(pending.skin);
-  const cardStyle = pending.skin.scene
+  const tierKey = skinTierKey(pendingUnlock.skin.tier);
+  const hasFx = hasSkinStageEffect(pendingUnlock.skin);
+  const cardStyle = pendingUnlock.skin.scene
     ? ({
-        '--skin-accent': pending.skin.scene.accent,
-        '--skin-accent-soft': pending.skin.scene.accentSoft,
+        '--skin-accent': pendingUnlock.skin.scene.accent,
+        '--skin-accent-soft': pendingUnlock.skin.scene.accentSoft,
       } as CSSProperties)
     : undefined;
-
-  const applySkin = () => {
-    saveFishSkin(pending.skin.id, pending.cleared, pending.seed);
-    setPending(null);
-  };
 
   return (
     <div
@@ -78,7 +48,7 @@ export function SkinUnlockWatcher() {
       role="dialog"
       aria-modal="true"
       aria-label="解锁新木鱼"
-      onClick={() => setPending(null)}
+      onClick={() => acknowledgeUnlock(false)}
     >
       <div
         className="skin-unlock-card"
@@ -90,7 +60,7 @@ export function SkinUnlockWatcher() {
           type="button"
           className="skin-unlock-close"
           aria-label="关闭"
-          onClick={() => setPending(null)}
+          onClick={() => acknowledgeUnlock(false)}
         >
           <X size={18} />
         </button>
@@ -101,23 +71,23 @@ export function SkinUnlockWatcher() {
         </p>
 
         <div className="skin-unlock-preview" data-has-fx={hasFx ? 'true' : 'false'}>
-          <FishStageEffect skin={pending.skin} compact />
-          <img src={pending.skin.src} width={112} height={112} alt="" className="skin-unlock-preview-fish" />
+          <FishStageEffect skin={pendingUnlock.skin} compact />
+          <img src={pendingUnlock.skin.src} width={112} height={112} alt="" className="skin-unlock-preview-fish" />
         </div>
 
         <div className="skin-unlock-meta">
-          <span className="skin-tier" data-tier={tierKey}>{pending.skin.tier}</span>
+          <span className="skin-tier" data-tier={tierKey}>{pendingUnlock.skin.tier}</span>
           {hasFx && <span className="skin-scene-tag">专属光波</span>}
-          <span className="skin-unlock-name">{pending.skin.name}</span>
+          <span className="skin-unlock-name">{pendingUnlock.skin.name}</span>
         </div>
 
         <h2 className="skin-unlock-title">解锁到新的章节，是否启用新的木鱼？</h2>
 
         <div className="skin-unlock-actions">
-          <button type="button" className="primary-button" onClick={applySkin}>
+          <button type="button" className="primary-button" onClick={() => acknowledgeUnlock(true)}>
             启用新的木鱼
           </button>
-          <button type="button" className="secondary-button" onClick={() => setPending(null)}>
+          <button type="button" className="secondary-button" onClick={() => acknowledgeUnlock(false)}>
             暂不更换
           </button>
         </div>

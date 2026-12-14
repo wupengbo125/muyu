@@ -5,13 +5,12 @@ import { Check, Crown, Lock, Moon, Sparkles, Star, Sun, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { readCache } from '@/lib/cache';
 import {
-  checkNewSkinUnlock,
   getRoundTreasureSkins,
   hasSkinStageEffect,
-  saveFishSkin,
   skinTierKey,
   type FishSkin,
 } from '@/lib/fish-skins';
+import { useSkin } from './SkinContext';
 import { JOURNEY_LEVELS, JOURNEY_TARGETS, journeyState, hm, levelAtTotalCleared } from '@/lib/journey';
 import { journeyRank } from '@/lib/journey-rank';
 import { publishJourneyStats } from '@/lib/journey-sync';
@@ -20,6 +19,7 @@ import { FishStageEffect } from './FishStageEffect';
 import styles from './JourneyPages.module.css';
 
 export function JourneyClient() {
+  const { selectSkin, syncJourney } = useSkin();
   const [stats, setStats] = useState<JourneyStats | null>(() => readCache<JourneyStats>('journey'));
   useEffect(() => {
     let alive = true;
@@ -40,7 +40,7 @@ export function JourneyClient() {
     try { rawPrevious = window.localStorage.getItem('muyu:journey-cleared'); } catch {}
     if (rawPrevious === null) {
       try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
-      checkNewSkinUnlock(state.totalCleared, seed);
+      syncJourney(stats, { recordPending: false });
       return;
     }
     const previous = Number(rawPrevious);
@@ -50,10 +50,10 @@ export function JourneyClient() {
     }
     if (state.totalCleared > previous) {
       try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
-      setUnlockedSkin(checkNewSkinUnlock(state.totalCleared, seed));
+      setUnlockedSkin(syncJourney(stats, { recordPending: false }));
       setCelebrating(state.totalCleared);
     }
-  }, [stats, state.totalCleared, seed]);
+  }, [stats, state.totalCleared, seed, syncJourney]);
 
   useEffect(() => {
     if (!celebrating) return;
@@ -209,7 +209,7 @@ export function JourneyClient() {
                   type="button"
                   className="primary-button"
                   onClick={() => {
-                    saveFishSkin(unlockedSkin.id, state.totalCleared, seed);
+                    selectSkin(unlockedSkin.id);
                     closeCelebration();
                   }}
                 >
