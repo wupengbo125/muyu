@@ -41,6 +41,7 @@ export async function reviewContent(
   id: string,
   owner: string,
   moderationAdapter: PracticeModerationAdapter = adapter,
+  date = '',
 ): Promise<Practice> {
   const row = await ownedRow(db, id, owner);
   const snapshot = contentSnapshot(await ownedContent(db, id, owner));
@@ -66,5 +67,5 @@ export async function reviewContent(
     db.prepare("UPDATE practices SET visibility = ?, approved_snapshot = CASE WHEN ? THEN ? ELSE approved_snapshot END, published_at = CASE WHEN ? THEN ? ELSE published_at END WHERE id = ? AND owner_id = ? AND revision = ? AND review_id = ? AND EXISTS (SELECT 1 FROM practice_reviews WHERE id = ? AND status = ?)")
       .bind(decision.approved ? 'public' : 'rejected', decision.approved ? 1 : 0, snapshotText, decision.approved ? 1 : 0, new Date().toISOString(), id, owner, row.revision, reviewId, reviewId, status),
   ]);
-  return ownedContent(db, id, owner);
+  return ownedContent(db, id, owner, date);
 }

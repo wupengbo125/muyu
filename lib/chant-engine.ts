@@ -48,6 +48,7 @@ export type ChantTapOutcome =
 const RETRY_DELAY_MS = 1500;
 const CHIME_COOLDOWN_MS = 350;
 const ATTENTION_SPOT_COUNT = 8;
+const MAX_TAP_BATCH_SECONDS = 86400;
 
 const DEFAULT_CLOCK: ChantClock = {
   now: () => Date.now(),
@@ -297,6 +298,12 @@ export class ChantEngine {
           continue;
         }
 
+        if (result === 'auth') {
+          this.syncError = '登录已过期，重新登录后将自动同步';
+          this.emit();
+          return;
+        }
+
         if (result === 'rejected') {
           this.queue?.remove(nextReport.eventId);
           this.dropPending(nextReport.eventId);
@@ -384,7 +391,7 @@ export class ChantEngine {
       const whole = Math.floor(this.taps / threshold);
       if (whole > this.reported) {
         const batch = (whole - this.reported) * threshold;
-        const spent = Math.max(1, Math.round((now - this.reportedAt) / 1000));
+        const spent = Math.min(MAX_TAP_BATCH_SECONDS, Math.max(1, Math.round((now - this.reportedAt) / 1000)));
         this.reported = whole;
         this.reportedAt = now;
         this.enqueue(counterId, 'taps', batch, spent, undefined, now);

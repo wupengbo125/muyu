@@ -8,7 +8,7 @@ const TapBody = z.object({
   event_id: z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/),
   delta: z.number().int().min(1).max(10000).default(1),
   /** 本批真实念诵秒数（次数模式按时长记账用，和声数分开）。 */
-  seconds: z.number().int().min(1).max(3600).optional(),
+  seconds: z.number().int().min(1).max(86400).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 

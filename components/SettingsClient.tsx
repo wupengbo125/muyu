@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { clearAccountLocalState } from '@/lib/account-storage';
 import { siteName, siteSubtitle } from '@/lib/brand';
 import { publishJourneyStats } from '@/lib/journey-sync';
 import { AdminSkinEventsPanel } from './AdminSkinEventsPanel';
@@ -16,7 +17,7 @@ type SectionKey = 'profile' | 'skin' | 'theme' | 'palette' | 'sound' | 'caption'
 
 export function SettingsClient() {
   const router = useRouter();
-  const { journeyStats } = useSkin();
+  const { journeyStats, resetAccount } = useSkin();
   const [openKey, setOpenKey] = useState<SectionKey | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,6 +50,8 @@ export function SettingsClient() {
     } catch {
       /* 忽略，仍跳登录 */
     }
+    clearAccountLocalState();
+    resetAccount();
     router.push('/login');
     router.refresh();
   };

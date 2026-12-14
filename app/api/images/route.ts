@@ -23,7 +23,11 @@ export async function GET(req: NextRequest) {
   if (!counterId) return jsonError('counter_id 缺失', 400);
   try {
     const { DB } = getEnv();
-    const owned = await DB.prepare('SELECT id FROM counters WHERE id = ?').bind(counterId).first();
+    const owned = await DB.prepare(
+      'SELECT id FROM counters WHERE id = ? AND id IN (SELECT id FROM practices WHERE owner_id = ?)',
+    )
+      .bind(counterId, owner)
+      .first();
     if (!owned) return jsonError('计数器不存在', 404);
     const res = await DB.prepare(
       'SELECT id, r2_key, content_type, created_at FROM images WHERE counter_id = ? ORDER BY created_at ASC, id ASC',
@@ -63,7 +67,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const { DB, IMAGES } = getEnv();
-    const owned = await DB.prepare('SELECT id FROM counters WHERE id = ?').bind(counterIdRaw).first();
+    const owned = await DB.prepare(
+      'SELECT id FROM counters WHERE id = ? AND id IN (SELECT id FROM practices WHERE owner_id = ?)',
+    )
+      .bind(counterIdRaw, owner)
+      .first();
     if (!owned) return jsonError('计数器不存在', 404);
 
     const key = imageKey(counterIdRaw, file.name || 'image');

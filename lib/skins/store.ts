@@ -21,6 +21,7 @@ import {
 export interface SkinStorageAdapter {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 export interface SkinEventsAdapter {
@@ -189,6 +190,17 @@ export class SkinStore {
     this.emit();
   }
 
+  reset(): void {
+    this.journeyStats = null;
+    this.cleared = 0;
+    this.seed = 0;
+    this.pendingUnlock = null;
+    this.storedSkinId = DEFAULT_FISH_SKIN;
+    this.removeStorage(SKIN_STORE_KEYS.unlockSeen);
+    this.removeStorage(SKIN_STORE_KEYS.activeSkin);
+    this.emit();
+  }
+
   async refreshEvents(): Promise<ActiveSkinEventsPayload> {
     const fetched = await this.eventsAdapter.fetchActive();
     if (fetched) {
@@ -225,6 +237,15 @@ export class SkinStore {
       this.storage.setItem(key, value);
     } catch {
       /* 忽略配额 / 隐私模式错误 */
+    }
+  }
+
+  private removeStorage(key: string): void {
+    if (!this.storage?.removeItem) return;
+    try {
+      this.storage.removeItem(key);
+    } catch {
+      /* 忽略隐私模式错误 */
     }
   }
 

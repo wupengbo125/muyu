@@ -46,19 +46,19 @@ export class PracticeModule {
     return listPractices(this.db, owner, date);
   }
 
-  get(owner: string, id: string): Promise<Practice> {
-    return ownedContent(this.db, id, owner);
+  get(owner: string, id: string, date = ''): Promise<Practice> {
+    return ownedContent(this.db, id, owner, date);
   }
 
   create(owner: string, body: unknown): Promise<Practice> {
     return createPractice(this.db, owner, body);
   }
 
-  async update(owner: string, id: string, body: unknown): Promise<Practice> {
+  async update(owner: string, id: string, body: unknown, date = ''): Promise<Practice> {
     const previous = await ownedRow(this.db, id, owner);
-    const edited = await editContent(this.db, id, owner, body);
+    const edited = await editContent(this.db, id, owner, body, date);
     return previous.approved_snapshot || previous.visibility === 'pending'
-      ? reviewContent(this.db, id, owner, this.moderation)
+      ? reviewContent(this.db, id, owner, this.moderation, date)
       : edited;
   }
 
@@ -66,12 +66,12 @@ export class PracticeModule {
     await deleteContent(this.db, id, owner, this.images);
   }
 
-  publish(owner: string, id: string): Promise<Practice> {
-    return reviewContent(this.db, id, owner, this.moderation);
+  publish(owner: string, id: string, date = ''): Promise<Practice> {
+    return reviewContent(this.db, id, owner, this.moderation, date);
   }
 
-  unpublish(owner: string, id: string): Promise<Practice> {
-    return withdrawContent(this.db, id, owner);
+  unpublish(owner: string, id: string, date = ''): Promise<Practice> {
+    return withdrawContent(this.db, id, owner, date);
   }
 
   async copy(owner: string, sourceId: string): Promise<Practice> {

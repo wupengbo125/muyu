@@ -1,5 +1,6 @@
 import { clientTransport } from './client-transport';
 import type { JourneyStats } from './journey-stats';
+import { loadSettings } from './settings';
 
 export const JOURNEY_UPDATED_EVENT = 'muyu:journey-updated';
 
@@ -16,7 +17,8 @@ export function publishJourneyStats(stats: JourneyStats): void {
 export async function refreshJourneyStats(): Promise<JourneyStats | null> {
   if (typeof window === 'undefined') return null;
   try {
-    const data = await clientTransport.request<JourneyStats>('/api/journey', { authMode: 'silent' });
+    const tz = loadSettings().timeZone;
+    const data = await clientTransport.request<JourneyStats>(`/api/journey?timeZone=${encodeURIComponent(tz)}`, { authMode: 'silent' });
     if (!data || typeof data.seconds !== 'number') return null;
     publishJourneyStats(data);
     return data;

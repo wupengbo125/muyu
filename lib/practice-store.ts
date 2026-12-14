@@ -8,7 +8,7 @@ export const practiceInput = z.object({
   name: z.string().trim().min(1).max(100),
   description: z.string().max(2000).default(''),
   prompts: z.array(z.string().max(1000)).max(100),
-  target: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  target: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   targetKind: z.enum(['count', 'time']).default('count'),
   targetSeconds: z.number().int().min(0).max(604800).default(3600),
   idleSeconds: z.number().int().min(1).max(60).default(20),
@@ -81,17 +81,18 @@ export function practiceFromRow(row: PracticeRow): Practice {
   };
 }
 
-export async function ownedRow(db: D1Database, id: string, owner: string): Promise<ContentRow> {
-  const row = await db.prepare(`SELECT *, ${personalTotalSql} FROM practices WHERE id = ? AND owner_id = ?`).bind(id, owner).first<ContentRow>();
+export async function ownedRow(db: D1Database, id: string, owner: string, date = ''): Promise<ContentRow> {
+  const row = date
+    ? await db.prepare(`SELECT *, ${personalTotalSql}, ${todayTotalSql} FROM practices WHERE id = ? AND owner_id = ?`).bind(date, id, owner).first<ContentRow>()
+    : await db.prepare(`SELECT *, ${personalTotalSql} FROM practices WHERE id = ? AND owner_id = ?`).bind(id, owner).first<ContentRow>();
   if (!row) throw new PracticeError('内容不存在', 404);
   return row;
 }
 
 export async function ownedContent(db: D1Database, id: string, owner: string, date = ''): Promise<Practice> {
-  const row = await ownedRow(db, id, owner);
+  const row = await ownedRow(db, id, owner, date);
   const reviews = (await db.prepare('SELECT id, revision, status, reason FROM practice_reviews WHERE kind = ? AND content_id = ? AND owner_id = ? ORDER BY created_at, id').bind('practices', id, owner).all<PracticeReview>()).results ?? [];
   const interactions = await interactionState(db, 'practices', id, owner);
-  void date;
   return { ...practiceFromRow(row as PracticeRow), ...interactions, reviews };
 }
 
@@ -110,7 +111,7 @@ export async function createPractice(db: D1Database, owner: string, body: unknow
   return practiceFromRow(row!);
 }
 
-export async function editContent(db: D1Database, id: string, owner: string, body: unknown): Promise<Practice> {
+export async function editContent(db: D1Database, id: string, owner: string, body: unknown, date = ''): Promise<Practice> {
   await ownedRow(db, id, owner);
   const current = await ownedContent(db, id, owner);
   const patch = practiceInput.partial().parse(body);
@@ -120,17 +121,17 @@ export async function editContent(db: D1Database, id: string, owner: string, bod
   // 模式只决定显示哪一个：累计/今日换成新模式对应的那个数，声数与秒数本身不动。
   await db.prepare("UPDATE counters SET total = CASE WHEN ? = 'time' THEN seconds_total ELSE taps_total END, today = CASE WHEN ? = 'time' THEN seconds_today ELSE taps_today END, updated_at = ? WHERE id = ?")
     .bind(input.targetKind, input.targetKind, new Date().toISOString(), id).run();
-  return ownedContent(db, id, owner);
+  return ownedContent(db, id, owner, date);
 }
 
 export function withdrawalStatements(db: D1Database, id: string): D1PreparedStatement[] {
   return [db.prepare("UPDATE practices SET visibility = 'private', approved_snapshot = NULL, published_at = NULL, review_id = NULL, revision = revision + 1, publication_epoch = publication_epoch + 1 WHERE id = ?").bind(id)];
 }
 
-export async function withdrawContent(db: D1Database, id: string, owner: string): Promise<Practice> {
+export async function withdrawContent(db: D1Database, id: string, owner: string, date = ''): Promise<Practice> {
   await ownedRow(db, id, owner);
   await atomic(db, withdrawalStatements(db, id));
-  return ownedContent(db, id, owner);
+  return ownedContent(db, id, owner, date);
 }
 
 export async function deleteContent(db: D1Database, id: string, owner: string, images?: R2BucketLike): Promise<void> {

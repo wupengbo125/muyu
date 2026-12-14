@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Bookmark, ChevronDown, ChevronUp, Copy, EllipsisVertical, Pencil, Plus, RefreshCw, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import type { Practice } from '@/lib/practice-types';
 import { clientTransport, TransportError } from '@/lib/client-transport';
+import { loadSettings } from '@/lib/settings';
 import { makePracticeEditor, PracticeEditor, type PracticeEditorDraft } from './PracticeEditor';
 import { WishlistSection, WishlistSheets, type Wishlist } from './WishlistSheets';
 import styles from './PracticePages.module.css';
@@ -27,6 +28,10 @@ const visibilityLabels = { private: '私有', pending: '待审核', public: '已
 
 function practiceRequest<Result>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<Result> {
   return clientTransport.request<Result>(path, { method, body, signal, cache: 'no-store', authMode: 'silent' });
+}
+
+function timeZoneQuery(): string {
+  return `?timeZone=${encodeURIComponent(loadSettings().timeZone)}`;
 }
 
 export function PracticeLibrary() {
@@ -73,7 +78,7 @@ export function PracticeLibrary() {
       setLoading(true);
     }
     Promise.all([
-      practiceRequest<Practice[]>('/api/practices', 'GET', undefined, controller.signal),
+      practiceRequest<Practice[]>(`/api/practices${timeZoneQuery()}`, 'GET', undefined, controller.signal),
       practiceRequest<Wishlist[]>('/api/wishlists', 'GET', undefined, controller.signal).catch(() => [] as Wishlist[]),
     ])
       .then(([owned, lists]) => {
@@ -142,13 +147,13 @@ export function PracticeLibrary() {
         name: editor.name.trim(),
         description: editor.description.trim(),
         prompts: editor.prompts.map((prompt) => prompt.trim()).filter(Boolean),
-        target: Number(editor.target),
+        target: editor.targetKind === 'count' ? Math.round(Number(editor.target)) : Math.max(1, Math.round(Number(editor.target) || 10000)),
         targetKind: editor.targetKind,
         targetSeconds: editor.targetKind === 'time' ? Math.round(Number(editor.minutes) * 60) : 0,
         idleSeconds: Math.min(60, Math.max(1, Number(editor.idle) || 20)),
         minSeconds: editor.targetKind === 'count' ? Math.max(1, Math.round(Number(editor.min) || 100)) : Math.max(1, Math.round((Number(editor.min) || 5) * 60)),
       };
-      const result = await practiceRequest<Practice>(editor.id ? `/api/practices/${encodeURIComponent(editor.id)}` : '/api/practices', editor.id ? 'PATCH' : 'POST', body);
+      const result = await practiceRequest<Practice>(editor.id ? `/api/practices/${encodeURIComponent(editor.id)}${timeZoneQuery()}` : '/api/practices', editor.id ? 'PATCH' : 'POST', body);
       setPractices((previous) => editor.id ? previous.map((item) => item.id === result.id ? result : item) : [...previous, result]);
       setEditor(null);
       setNotice(`已保存发愿 · ${visibilityLabels[result.visibility]}`);
@@ -166,9 +171,17 @@ export function PracticeLibrary() {
     setError('');
     setNotice('');
     try {
-      const result = await practiceRequest<Practice>(`/api/practices/${encodeURIComponent(item.id)}`, action === 'delete' ? 'DELETE' : 'POST', action === 'delete' ? undefined : { action });
+      const query = action === 'publish' || action === 'unpublish' ? timeZoneQuery() : '';
+      const result = await practiceRequest<Practice>(`/api/practices/${encodeURIComponent(item.id)}${query}`, action === 'delete' ? 'DELETE' : 'POST', action === 'delete' ? undefined : { action });
       if (action === 'delete') {
         setPractices((previous) => previous.filter((entry) => entry.id !== item.id));
+        setWishlists((previous) =>
+          previous.map((list) =>
+            list.practiceIds.includes(item.id)
+              ? { ...list, practiceIds: list.practiceIds.filter((id) => id !== item.id) }
+              : list,
+          ),
+        );
         if (editor?.id === item.id) setEditor(null);
         setNotice('已删除发愿');
       } else {

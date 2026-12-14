@@ -21,6 +21,7 @@ interface SkinContextValue extends SkinStoreSnapshot {
   syncJourney: (stats: JourneyStats, options?: { recordPending?: boolean }) => FishSkin | null;
   acknowledgeUnlock: (equip?: boolean) => void;
   refreshSkinEvents: () => Promise<void>;
+  resetAccount: () => void;
 }
 
 const SkinContext = createContext<SkinContextValue | null>(null);
@@ -67,6 +68,9 @@ export function SkinProvider({ children }: { children: ReactNode }) {
   const refreshSkinEvents = useCallback(async () => {
     await storeRef.current?.refreshEvents();
   }, []);
+  const resetAccount = useCallback(() => {
+    storeRef.current?.reset();
+  }, []);
 
   const value = useMemo<SkinContextValue>(
     () => ({
@@ -75,8 +79,9 @@ export function SkinProvider({ children }: { children: ReactNode }) {
       syncJourney,
       acknowledgeUnlock,
       refreshSkinEvents,
+      resetAccount,
     }),
-    [snapshot, selectSkin, syncJourney, acknowledgeUnlock, refreshSkinEvents],
+    [snapshot, selectSkin, syncJourney, acknowledgeUnlock, refreshSkinEvents, resetAccount],
   );
 
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;

@@ -7,6 +7,7 @@ import { createChantLedger } from '@/lib/chant-ledger';
 export async function GET(req: NextRequest) {
   const owner = await currentOwner(req);
   if (!owner) return jsonError('未登录', 401);
-  const summary = await createChantLedger({ db: getEnv().DB }).getJourneySummary(owner);
+  const timeZone = req.nextUrl.searchParams.get('timeZone') || 'Asia/Shanghai';
+  const summary = await createChantLedger({ db: getEnv().DB }).getJourneySummary(owner, timeZone);
   return NextResponse.json(summary);
 }

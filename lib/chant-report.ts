@@ -11,7 +11,7 @@ export type PendingChantReport = {
   taps?: number;
 };
 
-export type ReportTransportResult = 'ok' | 'rejected' | 'retry';
+export type ReportTransportResult = 'ok' | 'rejected' | 'retry' | 'auth';
 
 /** 待报批次折算成本模式的单位：时长批次是分钟（×60 变秒），次数批次就是声数。 */
 export function reportDisplayAmount(report: PendingChantReport): number {
@@ -32,6 +32,8 @@ export async function sendChantReportHttp(report: PendingChantReport): Promise<R
       body: JSON.stringify(reportBody(report)),
     });
     if (response.ok) return 'ok';
+    if (response.status === 401) return 'auth';
+    if (response.status === 408 || response.status === 429) return 'retry';
     if (response.status >= 400 && response.status < 500) return 'rejected';
     return 'retry';
   } catch {

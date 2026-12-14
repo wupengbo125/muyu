@@ -1,5 +1,6 @@
 import type { JourneyStats } from './journey-stats';
 import { clientTransport, TransportError } from './client-transport';
+import { loadSettings } from './settings';
 import type { Counter, ImageView } from './types';
 
 export { TransportError as ApiError };
@@ -8,8 +9,9 @@ export const api = {
   me(): Promise<{ authenticated: boolean; isAdmin?: boolean }> {
     return clientTransport.request('/api/auth/me');
   },
-  journeyStats(): Promise<JourneyStats> {
-    return clientTransport.request('/api/journey');
+  journeyStats(timeZone?: string): Promise<JourneyStats> {
+    const tz = timeZone || loadSettings().timeZone;
+    return clientTransport.request(`/api/journey?timeZone=${encodeURIComponent(tz)}`);
   },
   logout(): Promise<{ ok: boolean }> {
     return clientTransport.request('/api/auth/logout', { method: 'POST' });
