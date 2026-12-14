@@ -31,13 +31,13 @@
 .levelMeta { font-size: 10.5px; color: rgb(var(--c-muted)); margin: 0; font-variant-numeric: tabular-nums; }
 .stateIcon { color: rgb(var(--c-accent)); flex: none; }
 .lockIcon { color: rgb(var(--c-muted)); flex: none; }
-.overlay { position: fixed; inset: 0; z-index: 60; background: rgb(var(--c-scrim) / .45); display: grid; place-items: center; padding: 22px; backdrop-filter: blur(2px); animation: fadeIn 180ms ease-out; }
+.overlay { position: fixed; inset: 0; z-index: 60; background: rgb(var(--c-scrim) / .45); display: grid; place-items: center; padding: 22px; backdrop-filter: blur(2px); overscroll-behavior: contain; animation: fadeIn 180ms ease-out; }
 .celebration { position: relative; width: 100%; max-width: 360px; border-radius: 18px; overflow: hidden; background: rgb(var(--c-surface)); box-shadow: 0 24px 60px rgb(var(--c-scrim) / .32); text-align: center; padding-bottom: 18px; animation: popIn 220ms cubic-bezier(.22, 1, .36, 1); }
 .celebrationImage { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .celebrationTitle { font-family: var(--font-serif); font-size: 22px; margin: 6px 0 8px; letter-spacing: .02em; }
 .celebrationText { font-size: 12.5px; color: rgb(var(--c-muted)); margin: 0 0 16px; }
 .celebration :global(.primary-button) { margin: 0 18px; }
-.close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: none; background: rgb(0 0 0 / .35); color: #fff; }
+.close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: none; background: rgb(0 0 0 / .42); color: #fff; }
 
 .rank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; color: rgb(var(--c-accent)); }
 .roundBadge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c-line); color: rgb(var(--c-muted)); background: rgb(var(--c-surface) / .7); }

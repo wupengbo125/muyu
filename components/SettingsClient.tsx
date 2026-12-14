@@ -55,8 +55,8 @@ export function SettingsClient() {
 
   return (
     <main className="page mine-page">
-      <header className="mine-topbar">
-        <h1>我的</h1>
+      <header className="page-header mine-header">
+        <h1 className="page-title">我的</h1>
       </header>
 
       <ProfileSection

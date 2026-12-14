@@ -16,7 +16,7 @@
 .editRow { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--c-line); font-size: 14px; }
 .promptField { display: block; min-height: 44px; padding: 10px 12px; resize: none; overflow: hidden; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
 .promptMenuWrap { position: relative; flex-shrink: 0; padding-top: 2px; }
-.promptMenuTrigger { width: 36px; min-width: 36px; height: 40px; min-height: 40px; }
+.promptMenuTrigger { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 .promptMenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 112px; padding: 4px; border-radius: 12px; border: 1px solid var(--c-line); background: rgb(var(--c-surface)); box-shadow: 0 10px 26px rgb(var(--c-scrim) / .18); display: grid; gap: 2px; }
 .promptMenuItem { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 8px; font-size: 13px; color: rgb(var(--c-ink)); text-align: left; transition: background 120ms ease; }
 .promptMenuItem:hover:not(:disabled), .promptMenuItem:active:not(:disabled) { background: rgb(var(--c-ink) / .06); }
@@ -57,7 +57,7 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 .sortButtons { display: flex; align-items: center; gap: 14px; }
 .sortButtons button { display: inline-flex; gap: 5px; align-items: center; min-height: 44px; font-size: 12px; color: rgb(var(--c-muted)); }
 .sortButtons button[aria-pressed='true'] { color: rgb(var(--c-accent)); font-weight: 600; }
-.filterChip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 999px; font-size: 12px; color: rgb(var(--c-ink-soft)); background: transparent; transition: background 150ms, border-color 150ms, color 150ms; }
+.filterChip { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 999px; font-size: 12px; color: rgb(var(--c-ink-soft)); background: transparent; transition: background 150ms, border-color 150ms, color 150ms; }
 .filterChip[aria-pressed='true'] { background: rgb(var(--c-accent-soft)); border-color: rgb(var(--c-accent) / .4); color: rgb(var(--c-accent)); font-weight: 600; }
 .discoveryLink { display: block; color: inherit; text-decoration: none; }
 .reaction { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 56px; min-height: 44px; padding: 0 10px; font-size: 13px; font-variant-numeric: tabular-nums; color: rgb(var(--c-ink-soft)); border-radius: 6px; }
@@ -93,12 +93,12 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 
 /* ── 卡片右侧更多按钮 ── */
 .cardButtons { margin-left: auto; display: flex; align-items: center; gap: 2px; }
-.more { width: 40px; height: 40px; min-height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; color: rgb(var(--c-muted)); background: none; }
+.more { width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; color: rgb(var(--c-muted)); background: none; }
 .more:hover { background: rgb(var(--c-surface)); }
 
 /* ── 操作面板：贴底，限制在 460px 主栏内，带滑入动画 ── */
 .scrim { position: fixed; inset: 0; background: rgb(var(--c-scrim) / .45); z-index: 60; animation: fadeIn 180ms ease-out; }
-.sheet { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 61; width: min(100%, 460px); background: rgb(var(--c-bg)); border-top: 1px solid var(--c-line); border-radius: 16px 16px 0 0; padding: 10px 0 calc(env(safe-area-inset-bottom) + 14px); box-shadow: 0 -18px 40px -20px rgb(var(--c-scrim) / .45); animation: sheetUp 220ms cubic-bezier(.22, 1, .36, 1); }
+.sheet { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 61; width: min(100%, 460px); background: rgb(var(--c-bg)); border-top: 1px solid var(--c-line); border-radius: 16px 16px 0 0; padding: 10px 0 calc(env(safe-area-inset-bottom) + 14px); box-shadow: 0 -18px 40px -20px rgb(var(--c-scrim) / .45); overscroll-behavior: contain; animation: sheetUp 220ms cubic-bezier(.22, 1, .36, 1); }
 .sheetGrab { width: 38px; height: 4px; border-radius: 2px; background: var(--c-line); margin: 2px auto 8px; }
 .sheetK { font-size: 10px; letter-spacing: .16em; color: rgb(var(--c-muted)); padding: 0 20px; }
 .sheetTitle { font-family: var(--font-serif); font-size: 18px; font-weight: 400; padding: 3px 20px 12px; border-bottom: 1px solid var(--c-line); overflow-wrap: anywhere; }
@@ -111,7 +111,7 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 .pickRow:hover { background: rgb(var(--c-surface)); }
 
 /* ── 编辑：整页浮层，限制在 460px 主栏内，列表不跳、不滚顶 ── */
-.editor { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 460px); z-index: 62; overflow-y: auto; background: rgb(var(--c-bg)); padding: calc(env(safe-area-inset-top) + 4px) 24px calc(env(safe-area-inset-bottom) + 28px); animation: fadeIn 180ms ease-out; }
+.editor { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 460px); z-index: 62; overflow-y: auto; overscroll-behavior: contain; background: rgb(var(--c-bg)); padding: calc(env(safe-area-inset-top) + 4px) 24px calc(env(safe-area-inset-bottom) + 28px); animation: fadeIn 180ms ease-out; }
 .editor .sectionHeading { position: sticky; top: 0; z-index: 1; background: rgb(var(--c-bg)); padding-top: 10px; }
 
 /* ── 编辑里的公开开关与类型切换 ── */
@@ -123,7 +123,7 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 .timeFields { display: grid; gap: 12px; }
 
 /* ── 确认：底部浮起的卡片，限制在 460px 主栏内 ── */
-.confirmOverlay { position: fixed; inset: 0; z-index: 70; background: rgb(var(--c-scrim) / .45); display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom) + 18px); animation: fadeIn 180ms ease-out; }
+.confirmOverlay { position: fixed; inset: 0; z-index: 70; background: rgb(var(--c-scrim) / .45); display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom) + 18px); overscroll-behavior: contain; animation: fadeIn 180ms ease-out; }
 .confirmation { width: min(436px, 100%); border-radius: 14px; background: rgb(var(--c-bg)); border: 1px solid var(--c-line); padding: 18px 18px 14px; box-shadow: 0 -16px 36px -18px rgb(var(--c-scrim) / .45); animation: dialogUp 200ms cubic-bezier(.22, 1, .36, 1); }
 .confirmation h2 { font-family: var(--font-serif); font-size: 18px; font-weight: 400; margin: 0 0 6px; overflow-wrap: anywhere; }
 .confirmation p { color: rgb(var(--c-muted)); font-size: 13px; margin: 8px 0 0; line-height: 1.7; }
@@ -142,7 +142,7 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 .coverCard > * { position: relative; z-index: 1; }
 .coverCard[aria-pressed='true'] { box-shadow: 0 0 0 1.5px rgb(var(--c-accent)); transform: translateY(-2px); }
 .coverCard b { font-size: 15px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; max-height: 2.5em; overflow: hidden; color: #2f3a33; }
-.coverCount { font-size: 10.5px; color: #4e5a50; opacity: .85; }
+.coverCount { font-size: 11px; color: #364239; }
 .coverCheck { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 10px; background: rgb(var(--c-accent)); color: rgb(var(--c-bg)); display: grid; place-items: center; z-index: 2; }
 .coverMoss { background: linear-gradient(160deg, #a9b6a1, #93a38c); }
 .coverPine { background: linear-gradient(160deg, #afbbc4, #94a2ac); }
@@ -162,7 +162,7 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 .coverTile { position: relative; height: 92px; border-radius: 13px; border: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px; padding: 10px; color: #35413a; text-align: left; overflow: hidden; }
 .coverTile > * { position: relative; z-index: 1; }
 .coverTile b { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; color: #2f3a33; }
-.coverTile span { font-size: 10.5px; color: #4e5a50; opacity: .85; }
+.coverTile span { font-size: 11px; color: #364239; }
 .coverTile.coverAll { align-items: center; justify-content: center; color: rgb(var(--c-accent)); background: rgb(var(--c-surface)); }
 .coverTile.coverAll b { color: rgb(var(--c-accent)); }
 .coverTile.coverAll span { color: rgb(var(--c-muted)); }
@@ -174,12 +174,40 @@ button.rowMain { display: block; width: 100%; padding: 0; border: 0; background:
 .listTools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 4px 2px 2px; }
 .listTools span { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
 .listTools i { font-style: normal; font-size: 12px; color: rgb(var(--c-muted)); }
-.allChip { flex: none; min-height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--c-line); background: none; font-size: 13px; color: rgb(var(--c-muted)); }
+.allChip { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-line); background: none; font-size: 13px; color: rgb(var(--c-muted)); }
 .allChip span { font-size: 11px; opacity: .7; margin-left: 3px; }
 .allChip[aria-pressed='true'] { border-color: rgb(var(--c-accent) / .45); background: rgb(var(--c-accent) / .1); color: rgb(var(--c-accent)); font-weight: 600; }
-.allEntry { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; min-height: 32px; padding: 0 10px; border: 0; background: none; font-size: 12.5px; color: rgb(var(--c-muted)); }
+.allEntry { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; min-height: 44px; padding: 0 10px; border: 0; background: none; font-size: 12.5px; color: rgb(var(--c-muted)); }
 .allEntry span { font-variant-numeric: tabular-nums; opacity: .75; }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheetUp { from { opacity: 0; transform: translate(-50%, 18px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes dialogUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+/* 深色模式下愿单封面切换为沉稳矿物暗调，避免浅色色块割裂 */
+:global(:root[data-theme='dark']) .coverCard:not(.coverAll),
+:global(:root[data-theme='dark']) .coverTile:not(.coverAll) { color: #e6ebf0; }
+:global(:root[data-theme='dark']) .coverCard:not(.coverAll) b,
+:global(:root[data-theme='dark']) .coverTile:not(.coverAll) b { color: #eef2f6; }
+:global(:root[data-theme='dark']) .coverCard:not(.coverAll) .coverCount,
+:global(:root[data-theme='dark']) .coverTile:not(.coverAll) span { color: #bcc5ce; }
+:global(:root[data-theme='dark']) .coverMoss { background: linear-gradient(160deg, #2d3930, #232d25); }
+:global(:root[data-theme='dark']) .coverPine { background: linear-gradient(160deg, #2c363e, #222a31); }
+:global(:root[data-theme='dark']) .coverClay { background: linear-gradient(160deg, #3f312c, #312622); }
+:global(:root[data-theme='dark']) .coverSlate { background: linear-gradient(160deg, #3b372f, #2e2b24); }
+:global(:root[data-theme='dark']) .coverSand { background: linear-gradient(160deg, #36303b, #29242d); }
+:global(:root[data-theme='dark']) .coverInk { background: linear-gradient(160deg, #2b372c, #212b22); }
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .coverCard:not(.coverAll),
+  :global(:root:not([data-theme])) .coverTile:not(.coverAll) { color: #e6ebf0; }
+  :global(:root:not([data-theme])) .coverCard:not(.coverAll) b,
+  :global(:root:not([data-theme])) .coverTile:not(.coverAll) b { color: #eef2f6; }
+  :global(:root:not([data-theme])) .coverCard:not(.coverAll) .coverCount,
+  :global(:root:not([data-theme])) .coverTile:not(.coverAll) span { color: #bcc5ce; }
+  :global(:root:not([data-theme])) .coverMoss { background: linear-gradient(160deg, #2d3930, #232d25); }
+  :global(:root:not([data-theme])) .coverPine { background: linear-gradient(160deg, #2c363e, #222a31); }
+  :global(:root:not([data-theme])) .coverClay { background: linear-gradient(160deg, #3f312c, #312622); }
+  :global(:root:not([data-theme])) .coverSlate { background: linear-gradient(160deg, #3b372f, #2e2b24); }
+  :global(:root:not([data-theme])) .coverSand { background: linear-gradient(160deg, #36303b, #29242d); }
+  :global(:root:not([data-theme])) .coverInk { background: linear-gradient(160deg, #2b372c, #212b22); }
+}
