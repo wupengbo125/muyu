@@ -61,4 +61,39 @@ describe('PracticeModule (direct sqliteD1 without HTTP mocks)', () => {
       sqlite.close();
     }
   });
+
+  it('拒绝越权清零他人发愿计数，且复制发愿按末尾追加并支持互相排序', async () => {
+    const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+    const sqlite = new DatabaseSync(':memory:');
+    sqlite.exec(readSchemaSql());
+    const db = sqliteD1(sqlite);
+
+    try {
+      const practices = createPracticeModule({ db });
+      const pub = await practices.create('owner-a', {
+        name: '公开源发愿',
+        description: '',
+        prompts: [],
+        target: 100,
+      });
+      await practices.publish('owner-a', pub.id);
+      await db.prepare("UPDATE counters SET total = 88, today = 12 WHERE id = ?").bind(pub.id).run();
+
+      // 其他用户尝试清零他人发愿 -> 必须被拒且不改动对方 counters
+      await expect(practices.reset('owner-b', pub.id)).rejects.toMatchObject({ status: 404 });
+      const row = await db.prepare('SELECT total, today FROM counters WHERE id = ?').bind(pub.id).first<{ total: number; today: number }>();
+      expect(row).toEqual({ total: 88, today: 12 });
+
+      // owner-b 先建一条自有发愿，再复制两条 -> 新复制项排在末尾且可互相调整顺序
+      const own = await practices.create('owner-b', { name: '自有发愿', description: '', prompts: [], target: 50 });
+      const c1 = await practices.copy('owner-b', pub.id);
+      const c2 = await practices.copy('owner-b', pub.id);
+      expect((await practices.list('owner-b', '2026-12-14')).map((x) => x.id)).toEqual([own.id, c1.id, c2.id]);
+
+      await practices.reorder('owner-b', c2.id, 'up');
+      expect((await practices.list('owner-b', '2026-12-14')).map((x) => x.id)).toEqual([own.id, c2.id, c1.id]);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

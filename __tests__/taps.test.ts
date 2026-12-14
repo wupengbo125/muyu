@@ -119,4 +119,48 @@ describe('ChantLedger · 真实 SQLite 触发器下的幂等记账、跨日归�
     const remaining = await db.prepare('SELECT event_id FROM tap_marks WHERE owner_id = ?').bind('owner-1').all<{ event_id: string }>();
     expect((remaining.results ?? []).map((r) => r.event_id)).toEqual(['MIN-2']);
   });
+
+  it('北京时间凌晨 00:00-07:59（UTC 跨日窗口）本周统计不归零，且迟到跨天补报不清空今日计数', async () => {
+    const db = sqliteD1(sqlite);
+    const practices = createPracticeModule({ db });
+    // 北京时间 2026-04-15 01:30+08:00（UTC 为 2026-04-14 17:30Z）
+    nowMs = Date.parse('2026-04-15T01:30:00+08:00');
+    const ledger = createChantLedger({ db, now: () => nowMs });
+
+    const p = await practices.create('owner-tz', {
+      name: '早课',
+      description: '',
+      prompts: [],
+      target: 1000,
+      targetKind: 'count',
+    });
+
+    // 今天（2026-04-15）先上报 20 声 / 60 秒
+    await ledger.recordTaps('owner-tz', p.id, {
+      event_id: 'TODAY-1',
+      delta: 20,
+      seconds: 60,
+      date: '2026-04-15',
+    });
+
+    // 凌晨 01:30 查西游总账：week 必须包含今天的 60 秒，不能因 UTC 跨日归零
+    const stats = await ledger.getJourneyStats('owner-tz', 'Asia/Shanghai');
+    expect(stats.week).toBe(60);
+    expect(stats.today).toBe(60);
+
+    // 随后离线设备把昨天（2026-04-14）的 15 声 / 40 秒补报上来：total 累加到 35，但 today 仍保持 20
+    const late = await ledger.recordTaps('owner-tz', p.id, {
+      event_id: 'LATE-YESTERDAY',
+      delta: 15,
+      seconds: 40,
+      date: '2026-04-14',
+    });
+    expect(late).toEqual({
+      total: 35,
+      today: 20,
+      today_date: '2026-04-15',
+      event_id: 'LATE-YESTERDAY',
+      applied: true,
+    });
+  });
 });

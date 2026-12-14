@@ -93,6 +93,7 @@ export class ChantEngine {
   private paused = true;
 
   private attentionActive = false;
+  private attentionPausedAt: number | null = null;
   private attentionSpot = 0;
   private nextAttentionAt: number | null = null;
   private lastChimeAt = 0;
@@ -130,9 +131,12 @@ export class ChantEngine {
   }
 
   getSnapshot(): ChantSnapshot {
+    const effectiveNow = this.attentionActive && this.attentionPausedAt !== null
+      ? this.attentionPausedAt
+      : this.clock.now();
     const sessionSeconds = this.paused || this.startAt === null
       ? 0
-      : Math.max(0, (this.clock.now() - this.startAt) / 1000);
+      : Math.max(0, (effectiveNow - this.startAt) / 1000);
     return {
       taps: this.taps,
       paused: this.paused,
@@ -172,7 +176,13 @@ export class ChantEngine {
     } else if (attentionChanged) {
       if (!next.attentionLevel) {
         this.nextAttentionAt = null;
+        if (this.attentionActive && this.attentionPausedAt !== null) {
+          const pausedMs = Math.max(0, this.clock.now() - this.attentionPausedAt);
+          if (this.startAt !== null) this.startAt += pausedMs;
+          if (this.reportedAt > 0) this.reportedAt += pausedMs;
+        }
         this.attentionActive = false;
+        this.attentionPausedAt = null;
       } else if (!this.paused && !this.attentionActive) {
         this.scheduleNextAttention();
       }
@@ -185,10 +195,6 @@ export class ChantEngine {
     const now = this.clock.now();
 
     if (this.attentionActive) {
-      if (this.startAt !== null) {
-        this.lastTapAt = now;
-        this.armIdleTimer();
-      }
       const shouldChime = now - this.lastChimeAt > CHIME_COOLDOWN_MS;
       if (shouldChime) this.lastChimeAt = now;
       return { kind: 'attention-chime', shouldChime };
@@ -231,10 +237,11 @@ export class ChantEngine {
         this.nextAttentionAt = null;
         this.attentionSpot = Math.floor(this.random() * ATTENTION_SPOT_COUNT);
         this.attentionActive = true;
+        this.attentionPausedAt = now;
       }
     }
 
-    if (this.config.isTime) {
+    if (this.config.isTime && !this.attentionActive) {
       this.evaluateBatches(now);
     }
 
@@ -242,7 +249,18 @@ export class ChantEngine {
   }
 
   dismissAttention(): void {
+    const now = this.clock.now();
+    if (this.attentionPausedAt !== null) {
+      const pausedMs = Math.max(0, now - this.attentionPausedAt);
+      if (this.startAt !== null) this.startAt += pausedMs;
+      if (this.reportedAt > 0) this.reportedAt += pausedMs;
+      this.attentionPausedAt = null;
+    }
     this.attentionActive = false;
+    if (!this.paused && this.startAt !== null) {
+      this.lastTapAt = now;
+      this.armIdleTimer();
+    }
     this.scheduleNextAttention();
     this.emit();
   }
@@ -336,6 +354,7 @@ export class ChantEngine {
     this.tapsReported = 0;
     this.paused = true;
     this.attentionActive = false;
+    this.attentionPausedAt = null;
     this.nextAttentionAt = null;
     this.emit();
   }

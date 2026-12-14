@@ -3,11 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, Gift, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FISH_SKINS, isSkinUnlocked, type FishSkin, type FishSkinId } from '@/lib/fish-skins';
-import {
-  fetchActiveSkinEvents,
-  isSkinEventActive,
-  type SkinEvent,
-} from '@/lib/skin-events';
+import { isSkinEventActive, type SkinEvent } from '@/lib/skin-events';
+import { useSkin } from './SkinContext';
 
 function toLocalInputValue(iso: string): string {
   const d = new Date(iso);
@@ -51,6 +48,7 @@ export function AdminSkinEventsPanel({
   open: boolean;
   onToggle: () => void;
 }) {
+  const { refreshSkinEvents } = useSkin();
   const [events, setEvents] = useState<SkinEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -149,7 +147,7 @@ export function AdminSkinEventsPanel({
       if (!res.ok) throw new Error(data.error || '保存活动失败');
       resetForm();
       await loadEvents();
-      await fetchActiveSkinEvents();
+      await refreshSkinEvents();
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存活动失败');
     } finally {
@@ -169,7 +167,7 @@ export function AdminSkinEventsPanel({
       });
       if (!res.ok) throw new Error('更新状态失败');
       await loadEvents();
-      await fetchActiveSkinEvents();
+      await refreshSkinEvents();
     } catch (e) {
       setError(e instanceof Error ? e.message : '更新状态失败');
     } finally {
@@ -187,7 +185,7 @@ export function AdminSkinEventsPanel({
       });
       if (!res.ok) throw new Error('删除活动失败');
       await loadEvents();
-      await fetchActiveSkinEvents();
+      await refreshSkinEvents();
     } catch (e) {
       setError(e instanceof Error ? e.message : '删除活动失败');
     } finally {

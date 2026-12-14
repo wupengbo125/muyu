@@ -242,4 +242,53 @@ describe('ChantEngine', () => {
     expect(engine2.pendingFor('c1')).toBe(0);
     engine2.dispose();
   });
+
+  it('时长模式：别走神莲花弹出后冻结计时、不上报分钟，且不点掉时敲木鱼不续命超时', () => {
+    const clock = new FakeClock();
+    const sent: PendingChantReport[] = [];
+    const engine = new ChantEngine({
+      storage: memoryStorage(),
+      clock,
+      random: () => 0,
+      transport: {
+        sendReport: async (r) => {
+          sent.push(r);
+          return 'ok';
+        },
+      },
+    });
+    engine.configure({
+      counterId: 'c-time',
+      isTime: true,
+      idleSeconds: 60,
+      threshold: 60,
+      timeZone: 'Asia/Shanghai',
+      attentionLevel: 1, // 1 分钟档位 × 0.8 = 48 秒触发莲花
+    });
+
+    engine.tap();
+    // 第 45 秒再敲一次保持活跃，第 48 秒触发莲花（尚未满 60 秒上报阈值）
+    clock.advance(45_000);
+    engine.tap();
+    clock.advance(3_000);
+    engine.tick();
+    expect(engine.getSnapshot().attentionActive).toBe(true);
+    const frozenSeconds = engine.getSnapshot().sessionSeconds;
+    const sentBefore = sent.length;
+
+    // 莲花未点掉期间经过 30 秒，即使继续敲木鱼也不应增长计时、不应上报新分钟
+    clock.advance(15_000);
+    expect(engine.tap().kind).toBe('attention-chime');
+    engine.tick();
+    clock.advance(15_000);
+    engine.tick();
+    expect(engine.getSnapshot().sessionSeconds).toBe(frozenSeconds);
+    expect(sent.length).toBe(sentBefore);
+
+    // 点掉莲花后恢复计时，暂停的 30 秒不计入念诵时长
+    engine.dismissAttention();
+    expect(engine.getSnapshot().attentionActive).toBe(false);
+    expect(engine.getSnapshot().sessionSeconds).toBe(frozenSeconds);
+    engine.dispose();
+  });
 });

@@ -157,9 +157,10 @@ export class ChantLedger {
     if (!row) return empty;
     const nowDate = new Date(this.now());
     const day = dateKey(nowDate, timeZone);
-    const monday = new Date(nowDate);
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-    const weekStart = dateKey(monday, timeZone);
+    const [year, month, date] = day.split('-').map(Number);
+    const utcDay = new Date(Date.UTC(year, month - 1, date));
+    utcDay.setUTCDate(utcDay.getUTCDate() - ((utcDay.getUTCDay() + 6) % 7));
+    const weekStart = utcDay.toISOString().slice(0, 10);
     return {
       seconds: Math.max(0, row.seconds),
       week: row.week_start === weekStart ? Math.max(0, row.week_seconds) : 0,

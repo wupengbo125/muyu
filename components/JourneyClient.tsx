@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, Crown, Lock, Moon, Sparkles, Star, Sun, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { readCache } from '@/lib/cache';
@@ -19,12 +19,14 @@ import { FishStageEffect } from './FishStageEffect';
 import styles from './JourneyPages.module.css';
 
 export function JourneyClient() {
-  const { selectSkin, syncJourney } = useSkin();
+  const { selectSkin, syncJourney, pendingUnlock, acknowledgeUnlock } = useSkin();
+  const pendingUnlockRef = useRef(pendingUnlock);
+  pendingUnlockRef.current = pendingUnlock;
   const [stats, setStats] = useState<JourneyStats | null>(() => readCache<JourneyStats>('journey'));
   useEffect(() => {
     let alive = true;
     api.journeyStats()
-      .then((next) => { if (alive) { setStats(next); publishJourneyStats(next); } })
+      .then((next) => { if (alive) setStats(next); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -41,19 +43,28 @@ export function JourneyClient() {
     if (rawPrevious === null) {
       try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
       syncJourney(stats, { recordPending: false });
+      publishJourneyStats(stats);
       return;
     }
     const previous = Number(rawPrevious);
     if (!Number.isFinite(previous)) {
       try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
+      syncJourney(stats, { recordPending: false });
+      publishJourneyStats(stats);
       return;
     }
     if (state.totalCleared > previous) {
       try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
-      setUnlockedSkin(syncJourney(stats, { recordPending: false }));
+      const synced = syncJourney(stats, { recordPending: false });
+      const pending = pendingUnlockRef.current;
+      if (pending) acknowledgeUnlock(false);
+      setUnlockedSkin(synced ?? pending?.skin ?? null);
       setCelebrating(state.totalCleared);
+      publishJourneyStats(stats);
+      return;
     }
-  }, [stats, state.totalCleared, seed, syncJourney]);
+    publishJourneyStats(stats);
+  }, [stats, state.totalCleared, seed, syncJourney, acknowledgeUnlock]);
 
   useEffect(() => {
     if (!celebrating) return;
