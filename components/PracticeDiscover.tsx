@@ -4,9 +4,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Copy, Heart, Library, Play, RefreshCw, Search, Share2 } from 'lucide-react';
-import { formatPracticeTarget, PracticeRequestError, practiceRequest } from './PracticeLibrary';
+import { formatPracticeTarget } from './PracticeLibrary';
+import { clientTransport, TransportError } from '@/lib/client-transport';
 import type { Practice } from '@/lib/practice-types';
 import styles from './PracticePages.module.css';
+function discoverRequest<Result>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<Result> {
+  return clientTransport.request<Result>(path, { method, body, signal, cache: 'no-store', authMode: 'silent' });
+}
+
 
 interface DiscoveryPage {
   items: Practice[];
@@ -56,12 +61,12 @@ function DiscoveryList() {
     async function load() {
       const params = new URLSearchParams({ sort, q: query, page: String(page) });
       if (!onlyFavorites) {
-        const result = await practiceRequest<DiscoveryPage>(`/api/discover?${params}`, 'GET', undefined, controller.signal);
+        const result = await discoverRequest<DiscoveryPage>(`/api/discover?${params}`, 'GET', undefined, controller.signal);
         setItems(result.items as DiscoveryContent[]);
         setHasMore(result.hasMore);
         return;
       }
-      const result = await practiceRequest<{ items: FavoriteReference[] }>('/api/discover/favorites', 'GET', undefined, controller.signal);
+      const result = await discoverRequest<{ items: FavoriteReference[] }>('/api/discover/favorites', 'GET', undefined, controller.signal);
       const favorites = result.items.map<DiscoveryContent>((item) => item.available ? item.content : {
         id: item.id, available: false, favorited: true,
       }).filter((item) => item.available === false ? !query : `${item.name} ${item.description}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
@@ -72,7 +77,7 @@ function DiscoveryList() {
     load().catch((failure: unknown) => {
       if (!controller.signal.aborted) {
         setError(failure instanceof Error ? failure.message : '载入失败');
-        setNeedsLogin(failure instanceof PracticeRequestError && failure.status === 401);
+        setNeedsLogin(failure instanceof TransportError && failure.status === 401);
       }
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
@@ -101,13 +106,13 @@ function DiscoveryList() {
       .filter((entry) => !onlyFavorites || entry.favorited));
 
     try {
-      const updated = await practiceRequest<InteractionResult>(`/api/practices/${encodeURIComponent(item.id)}`, 'POST', { action, enabled });
+      const updated = await discoverRequest<InteractionResult>(`/api/practices/${encodeURIComponent(item.id)}`, 'POST', { action, enabled });
       setItems((previous) => previous.map((entry) => entry.id === item.id ? updated : entry).filter((entry) => !onlyFavorites || entry.favorited));
       setNotice(action === 'like' ? (enabled ? '已点赞' : '已取消点赞') : (enabled ? '已收藏' : '已取消收藏'));
     } catch (failure) {
       setItems(snapshot);
       setError(failure instanceof Error ? failure.message : '操作失败');
-      setNeedsLogin(failure instanceof PracticeRequestError && failure.status === 401);
+      setNeedsLogin(failure instanceof TransportError && failure.status === 401);
     } finally {
       setPendingIds((prev) => { const next = { ...prev }; delete next[key]; return next; });
     }
@@ -222,11 +227,11 @@ function PublicDetail({ id }: { id: string }) {
     setLoadError('');
     setError('');
     setUnavailable(false);
-    practiceRequest<Practice>(`/api/discover/practices/${encodeURIComponent(id)}`, 'GET', undefined, controller.signal)
+    discoverRequest<Practice>(`/api/discover/practices/${encodeURIComponent(id)}`, 'GET', undefined, controller.signal)
       .then((result) => setContent(result as InteractionResult))
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
-        const hidden = failure instanceof PracticeRequestError && [401, 403, 404, 410].includes(failure.status);
+        const hidden = failure instanceof TransportError && [401, 403, 404, 410].includes(failure.status);
         setUnavailable(hidden);
         setLoadError(hidden ? '内容不可访问' : failure instanceof Error ? failure.message : '载入失败');
       }).finally(() => {
@@ -254,13 +259,13 @@ function PublicDetail({ id }: { id: string }) {
         return { ...prev, favorited: enabled };
       });
       try {
-        const result = await practiceRequest<InteractionResult>(`/api/practices/${encodeURIComponent(id)}`, 'POST', { action: command, enabled });
+        const result = await discoverRequest<InteractionResult>(`/api/practices/${encodeURIComponent(id)}`, 'POST', { action: command, enabled });
         setContent(result);
         setNotice(command === 'like' ? (enabled ? '已点赞' : '已取消点赞') : (enabled ? '已收藏' : '已取消收藏'));
       } catch (failure) {
         setContent(snapshot);
         setError(failure instanceof Error ? failure.message : '操作失败');
-        setNeedsLogin(failure instanceof PracticeRequestError && failure.status === 401);
+        setNeedsLogin(failure instanceof TransportError && failure.status === 401);
       }
       return;
     }
@@ -270,18 +275,18 @@ function PublicDetail({ id }: { id: string }) {
       if (command === 'start') {
         let ownedId = copiedId;
         if (!ownedId) {
-          const copy = await practiceRequest<Practice>(`/api/practices/${encodeURIComponent(id)}`, 'POST', { action: 'copy' });
+          const copy = await discoverRequest<Practice>(`/api/practices/${encodeURIComponent(id)}`, 'POST', { action: 'copy' });
           ownedId = copy.id;
           setCopiedId(ownedId);
         }
         router.push(`/?counter=${encodeURIComponent(ownedId)}`);
       } else {
-        const result = await practiceRequest<Practice>(`/api/practices/${encodeURIComponent(id)}`, 'POST', { action: 'copy' });
+        const result = await discoverRequest<Practice>(`/api/practices/${encodeURIComponent(id)}`, 'POST', { action: 'copy' });
         router.push(`/practices?edit=${encodeURIComponent(result.id)}`);
       }
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '操作失败');
-      setNeedsLogin(failure instanceof PracticeRequestError && failure.status === 401);
+      setNeedsLogin(failure instanceof TransportError && failure.status === 401);
     } finally {
       setBusy(false);
     }

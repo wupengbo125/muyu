@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Bookmark, ChevronDown, ChevronUp, Copy, EllipsisVertical, Pencil, Plus, RefreshCw, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import type { Practice } from '@/lib/practice-types';
-import { readCache, writeCache } from '@/lib/cache';
+import { clientTransport, TransportError } from '@/lib/client-transport';
 import { makePracticeEditor, PracticeEditor, type PracticeEditorDraft } from './PracticeEditor';
 import { WishlistSection, WishlistSheets, type Wishlist } from './WishlistSheets';
 import styles from './PracticePages.module.css';
@@ -25,26 +25,8 @@ export function formatPracticeTarget(practice: Pick<Practice, 'target' | 'target
 
 const visibilityLabels = { private: '私有', pending: '待审核', public: '已公开', rejected: '审核未通过' };
 
-export class PracticeRequestError extends Error {
-  constructor(message: string, public status: number) {
-    super(message);
-  }
-}
-
-export async function practiceRequest<Result>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<Result> {
-  const response = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    cache: 'no-store',
-    signal,
-    ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    const { error } = data as { error?: string };
-    throw new PracticeRequestError(error || `请求失败（${response.status}）`, response.status);
-  }
-  return data as Result;
+function practiceRequest<Result>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<Result> {
+  return clientTransport.request<Result>(path, { method, body, signal, cache: 'no-store', authMode: 'silent' });
 }
 
 export function PracticeLibrary() {
@@ -71,17 +53,17 @@ export function PracticeLibrary() {
 
   function showError(failure: unknown) {
     setError(failure instanceof Error ? failure.message : '操作失败');
-    setNeedsLogin(failure instanceof PracticeRequestError && failure.status === 401);
+    setNeedsLogin(failure instanceof TransportError && failure.status === 401);
   }
 
   const loadedRef = useRef(false);
-  useEffect(() => { if (loadedRef.current) writeCache('practices', { practices, wishlists }); }, [practices, wishlists]);
+  useEffect(() => { if (loadedRef.current) clientTransport.writeCache('practices', { practices, wishlists }); }, [practices, wishlists]);
 
   useEffect(() => {
     const controller = new AbortController();
     setError('');
     setNeedsLogin(false);
-    const cached = readCache<{ practices: Practice[]; wishlists: Wishlist[] }>('practices');
+    const cached = clientTransport.readCache('practices') as { practices: Practice[]; wishlists: Wishlist[] } | null;
     if (cached) {
       setPractices(cached.practices);
       setWishlists(cached.wishlists);
