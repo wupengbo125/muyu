@@ -83,26 +83,18 @@ export class ChantLedger {
 
   async recordTaps(owner: string, counterId: string, input: RecordTapsInput): Promise<RecordResult> {
     const practice = await this.db
-      .prepare('SELECT target_kind, idle_seconds FROM practices WHERE id = ? AND owner_id = ?')
+      .prepare('SELECT id FROM practices WHERE id = ? AND owner_id = ?')
       .bind(counterId, owner)
-      .first<{ target_kind: string; idle_seconds: number }>();
+      .first<{ id: string }>();
     const exists = await this.db
-      .prepare('SELECT id, last_tap_at FROM counters WHERE id = ?')
+      .prepare('SELECT id FROM counters WHERE id = ?')
       .bind(counterId)
-      .first<{ id: string; last_tap_at: string | null }>();
+      .first<{ id: string }>();
     if (!exists || !practice) throw new ChantLedgerError('计数器不存在', 404);
 
-    // 时长模式：只计入上一次敲击之后、且不超过超时时长的这段时间；超时部分不计。
-    let delta = input.delta;
-    if (practice.target_kind === 'time') {
-      const idle = Math.min(60, Math.max(1, practice.idle_seconds || 10));
-      const gap = exists.last_tap_at ? (this.now() - Date.parse(exists.last_tap_at)) / 1000 : 0;
-      delta = Math.max(0, Math.min(idle, Math.round(gap)));
-    }
-
-    // 次数模式：counter 加声数，西游总账加客户端测得的真实秒数（未传时按 1 声 2 秒兜底）。
-    const seconds = practice.target_kind === 'time' ? delta : (input.seconds ?? input.delta * 2);
-    return this.insertTapMarkAndReadTotals(owner, counterId, input.event_id, delta, seconds, input.date);
+    // 0008 起 taps_* 与 seconds_* 独立记账，即使离线批次在切换为时长模式后补报也原样保留声数与秒数。
+    const seconds = input.seconds ?? input.delta * 2;
+    return this.insertTapMarkAndReadTotals(owner, counterId, input.event_id, input.delta, seconds, input.date);
   }
 
   async recordMinutes(owner: string, counterId: string, input: RecordMinutesInput): Promise<RecordResult> {
@@ -118,7 +110,7 @@ export class ChantLedger {
 
   async listCounters(owner: string): Promise<Counter[]> {
     const base =
-      'SELECT c.id, c.device_id, c.name, c.caption, c.total, c.today, c.today_date, c.sound_enabled, c.created_at, c.updated_at, p.name AS title, p.prompts AS prompts, p.target AS target';
+      'SELECT c.id, c.device_id, c.name, c.caption, c.total, c.today, c.today_date, c.sound_enabled, c.created_at, c.updated_at, p.name AS title, p.prompts AS prompts, p.target AS target, p.rounds_done AS rounds_done';
     const where =
       ' FROM counters c LEFT JOIN practices p ON p.id = c.id WHERE c.id IN (SELECT id FROM practices WHERE owner_id = ?) ORDER BY c.created_at ASC, c.id ASC';
     let res;

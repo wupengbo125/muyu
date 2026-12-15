@@ -4,7 +4,7 @@ import { ulid } from 'ulid';
 import { getEnv } from '@/lib/runtime';
 import { currentOwner, jsonError } from '@/lib/http';
 import { imageKey, uploadImage } from '@/lib/r2';
-import { imageUrlFor } from '@/lib/image-access';
+import { imageUrlFor, isSafeImageMimeType } from '@/lib/image-access';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
     size: file.size,
   });
   if (!meta.success) return jsonError(meta.error.issues[0]?.message ?? '文件无效', 400);
+  if (!isSafeImageMimeType(meta.data.type)) return jsonError('仅支持 JPG、PNG、WebP、GIF、AVIF 图片', 400);
 
   try {
     const { DB, IMAGES } = getEnv();

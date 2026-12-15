@@ -2,6 +2,7 @@ import { storageNamespace } from './brand';
 import { SKIN_STORE_KEYS } from './skins/store';
 
 export type ClearableStorage = Pick<Storage, 'removeItem' | 'key' | 'length'>;
+export type AccountLoginStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
 const ACCOUNT_KEYS = [
   `${storageNamespace}:cache:counters`,
@@ -41,6 +42,26 @@ export function clearAccountLocalState(storage?: ClearableStorage | null): void 
     for (const key of prefixed) {
       store.removeItem(key);
     }
+  } catch {
+    /* 隐私模式 / 存储不可用时忽略 */
+  }
+}
+
+/**
+ * 登录成功后同步本地账号标识：若浏览器里残留的是另一账号的数据则先清掉，
+ * 同一账号因 session 过期重新登录时保留待同步队列。
+ */
+export function prepareAccountLocalStateForLogin(nextUsername: string, storage?: AccountLoginStorage | null): void {
+  const store = storage === undefined ? (typeof window !== 'undefined' ? window.localStorage : null) : storage;
+  if (!store) return;
+  const trimmed = nextUsername.trim();
+  const key = `${storageNamespace}:username`;
+  try {
+    const previous = store.getItem(key);
+    if (previous !== null && previous !== trimmed) {
+      clearAccountLocalState(store);
+    }
+    store.setItem(key, trimmed);
   } catch {
     /* 隐私模式 / 存储不可用时忽略 */
   }

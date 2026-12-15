@@ -41,7 +41,13 @@ function fetchVoiceData(voice: FishSoundId): Promise<ArrayBuffer | null> {
   if (typeof window === 'undefined') return Promise.resolve(null);
   const { src } = getFishSound(voice);
   const p = fetch(src)
-    .then((r) => (r.ok ? (r.arrayBuffer() as Promise<ArrayBuffer>) : null))
+    .then((r) => {
+      if (!r.ok) {
+        voiceDataPromises.delete(voice);
+        return null;
+      }
+      return r.arrayBuffer() as Promise<ArrayBuffer>;
+    })
     .catch(() => {
       voiceDataPromises.delete(voice);
       return null;

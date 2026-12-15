@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getEnv } from '@/lib/runtime';
 import { currentOwner, jsonError } from '@/lib/http';
+import { isSafeImageMimeType } from '@/lib/image-access';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ key: string[] }> }) {
   // v3：<img src> 自动携带 session cookie，验 session 并校验归属当前账号；URL 不再带 device_id。
@@ -18,7 +19,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
     const obj = await IMAGES.get(key);
     if (!obj) return new NextResponse('Not found', { status: 404 });
     const headers = new Headers();
-    headers.set('content-type', obj.httpMetadata?.contentType || 'application/octet-stream');
+    const rawType = obj.httpMetadata?.contentType || '';
+    if (isSafeImageMimeType(rawType)) {
+      headers.set('content-type', rawType.split(';')[0].trim().toLowerCase());
+    } else {
+      headers.set('content-type', 'application/octet-stream');
+      headers.set('content-disposition', 'attachment');
+    }
+    headers.set('x-content-type-options', 'nosniff');
+    headers.set('content-security-policy', "default-src 'none'; sandbox");
     // 图片靠 session cookie 鉴权且属私有数据：禁止 public 共享缓存，避免把登录者响应回给未登录者。
     headers.set('cache-control', 'private, no-store');
     return new NextResponse(obj.body, { headers });

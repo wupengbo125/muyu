@@ -92,13 +92,16 @@ export function PracticeEditor({
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenPromptMenu(null);
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation();
+        setOpenPromptMenu(null);
+      }
     };
     window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => {
       window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
     };
   }, [openPromptMenu]);
 

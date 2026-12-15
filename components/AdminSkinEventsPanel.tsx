@@ -140,7 +140,7 @@ export function AdminSkinEventsPanel({
           skinIds: selectedSkins,
           startsAt: sDate.toISOString(),
           endsAt: eDate.toISOString(),
-          enabled: true,
+          ...(editingId ? {} : { enabled: true }),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };

@@ -22,14 +22,25 @@ export function JourneyClient() {
   const { selectSkin, syncJourney, pendingUnlock, acknowledgeUnlock } = useSkin();
   const pendingUnlockRef = useRef(pendingUnlock);
   pendingUnlockRef.current = pendingUnlock;
-  const [stats, setStats] = useState<JourneyStats | null>(() => readCache<JourneyStats>('journey'));
+  const [stats, setStats] = useState<JourneyStats | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   useEffect(() => {
     let alive = true;
+    const cached = readCache<JourneyStats>('journey');
+    if (cached) setStats((prev) => prev ?? cached);
+    setLoadError(false);
     api.journeyStats()
-      .then((next) => { if (alive) setStats(next); })
-      .catch(() => {});
+      .then((next) => {
+        if (!alive) return;
+        setStats(next);
+        setLoadError(false);
+      })
+      .catch(() => {
+        if (alive) setLoadError(true);
+      });
     return () => { alive = false; };
-  }, []);
+  }, [reloadTick]);
   // 壳是静态的，数据到了再画，避免闪一屏 0。所有 hooks 必须在提前返回之前。
   const seed = stats?.seed ?? 0;
   const state = journeyState((stats ?? { seconds: 0, week: 0, today: 0, month: 0 }).seconds);
@@ -84,6 +95,23 @@ export function JourneyClient() {
   };
 
   if (!stats) {
+    if (loadError) {
+      return (
+        <main className={`page ${styles.root}`}>
+          <header className="page-header">
+            <div><p className="eyebrow">修行里程</p><h1 className="page-title">西游取经</h1></div>
+          </header>
+          <div className="skeleton-list" role="alert">
+            <div className="skeleton-card" style={{ gap: 12 }}>
+              <p className="error-message">加载修行里程失败，请检查网络后重试。</p>
+              <button type="button" className="primary-button" onClick={() => setReloadTick((n) => n + 1)}>
+                重新加载
+              </button>
+            </div>
+          </div>
+        </main>
+      );
+    }
     return (
       <main className={`page ${styles.root}`} role="status" aria-label="正在载入">
         <header className="page-header">

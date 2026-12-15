@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { hashPassword } from '@/lib/auth';
 import { seedDefaultPractices } from '@/lib/default-practices';
-import { createSession, getAccounts, ownerFor, setSessionCookie } from '@/lib/session';
+import { ADMIN_USERNAME, createSession, getAccounts, ownerFor, setSessionCookie } from '@/lib/session';
 import { jsonError } from '@/lib/http';
 import { getEnv } from '@/lib/runtime';
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     const { DB } = getEnv();
     // 内置账号（主账号 / 第二账号）的名字不放出去。
     const builtins = await getAccounts();
-    if (builtins.some((account) => account.username === username)) return jsonError('用户名已被使用', 409);
+    if (username.toLowerCase() === ADMIN_USERNAME.toLowerCase() || builtins.some((account) => account.username === username)) return jsonError('用户名已被使用', 409);
 
     const ip = req.headers.get('cf-connecting-ip')?.trim() || 'unknown';
     const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();

@@ -221,7 +221,7 @@ export function ChantClient() {
               today={hm(shownToday)}
               total={hm(shownTotal)}
               paused={snapshot.paused}
-              progress={(selected.target_seconds ?? 0) > 0 ? (shownTotal / (selected.target_seconds ?? 1)) * 100 : null}
+              progress={(selected.target_seconds ?? 0) > 0 ? Math.min(100, Math.max(0, ((shownTotal - (selected.rounds_done ?? 0) * (selected.target_seconds ?? 0)) / (selected.target_seconds ?? 1)) * 100)) : null}
             />
           ) : (
             <ChantCounts
@@ -230,7 +230,7 @@ export function ChantClient() {
               total={shownTotal.toLocaleString()}
               unit=" 声"
               paused={snapshot.paused}
-              progress={selected.target ? (shownTotal / selected.target) * 100 : null}
+              progress={selected.target ? Math.min(100, Math.max(0, ((shownTotal - (selected.rounds_done ?? 0) * selected.target) / selected.target) * 100)) : null}
             />
           )}
         </div>
