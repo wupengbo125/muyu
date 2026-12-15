@@ -6,10 +6,19 @@ import type { D1Database, D1PreparedStatement, D1Result, R2BucketLike, R2Object 
 // DDL 单一来源 = migrations/*.sql（wrangler 迁移与本地兜底共用）。
 // 按文件名顺序读取全部迁移拼接，新增表/列只需加新迁移文件，本地内存 D1 自动跟上。
 // 用 eval('require') 动态取 node 内置模块，避免被 OpenNext 静态打进 Worker bundle。
+function loadBuiltin<T>(id: string): T {
+  const getBuiltin = (process as unknown as { getBuiltinModule?: (m: string) => T | undefined }).getBuiltinModule;
+  if (typeof getBuiltin === 'function') {
+    const mod = getBuiltin(id);
+    if (mod) return mod;
+  }
+  const nodeRequire: (m: string) => T = eval('require');
+  return nodeRequire(id);
+}
+
 export function readSchemaSql(): string {
-  const nodeRequire: (id: string) => any = eval('require');
-  const fs = nodeRequire('node:fs');
-  const path = nodeRequire('node:path');
+  const fs = loadBuiltin<typeof import('node:fs')>('node:fs');
+  const path = loadBuiltin<typeof import('node:path')>('node:path');
   const dir = path.resolve(process.cwd(), 'migrations');
   const files = (fs.readdirSync(dir) as string[])
     .filter((f) => f.endsWith('.sql'))
@@ -85,8 +94,7 @@ export function sqliteD1(sqlite: any): D1Database {
 
 function createSqliteD1(): D1Database | null {
   try {
-    const nodeRequire: (id: string) => any = eval('require');
-    const { DatabaseSync } = nodeRequire('node:sqlite');
+    const { DatabaseSync } = loadBuiltin<{ DatabaseSync: any }>('node:sqlite');
     const sqlite = new DatabaseSync(':memory:');
     sqlite.exec(readSchemaSql());
     return sqliteD1(sqlite);
