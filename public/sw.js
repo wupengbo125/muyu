@@ -1,5 +1,5 @@
 // Service Worker：整页离线可用。数据不缓存（走网络 + 页面自己的本地缓存）。
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `muyu-${VERSION}`;
 const PRECACHE = [
   '/',
@@ -26,7 +26,7 @@ const PRECACHE = [
   '/wooden-fish-lotus.png',
   '/wooden-fish-radiance.png',
   '/wooden-fish.wav',
-  '/bowl-low.wav',
+  '/sounds/attention-qing-crisp.wav',
   '/lotus.png',
 ];
 

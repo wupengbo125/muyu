@@ -33,6 +33,8 @@ const voiceDataPromises = new Map<FishSoundId, Promise<ArrayBuffer | null>>();
 
 const attentionBuffers = new Map<AttentionSoundId, AudioBuffer>();
 const attentionDataPromises = new Map<AttentionSoundId, Promise<ArrayBuffer | null>>();
+let activeAttentionSource: AudioBufferSourceNode | null = null;
+let attentionPlaySeq = 0;
 let iosAudioUnlocked = false;
 
 function fetchVoiceData(voice: FishSoundId): Promise<ArrayBuffer | null> {
@@ -91,6 +93,7 @@ if (typeof document !== 'undefined') {
       audioCtx = null;
       voiceBuffers.clear();
       attentionBuffers.clear();
+      activeAttentionSource = null;
     }
   });
 }
@@ -125,6 +128,7 @@ function getAudioContext(): AudioContext | null {
       audioCtx = null;
       voiceBuffers.clear();
       attentionBuffers.clear();
+      activeAttentionSource = null;
     }
     if (!audioCtx) {
       audioCtx = new Ctor();
@@ -188,12 +192,23 @@ function startNaturalTap(ac: AudioContext, buffer: AudioBuffer): void {
   src.start();
 }
 
+function stopActiveAttentionSource(): void {
+  if (!activeAttentionSource) return;
+  try { activeAttentionSource.stop(); } catch {}
+  activeAttentionSource = null;
+}
+
 function startAttentionBuffer(ac: AudioContext, buffer: AudioBuffer): void {
+  stopActiveAttentionSource();
   const src = ac.createBufferSource();
   const gain = ac.createGain();
   gain.gain.value = 1.0;
   src.buffer = buffer;
   src.connect(gain).connect(ac.destination);
+  src.onended = () => {
+    if (activeAttentionSource === src) activeAttentionSource = null;
+  };
+  activeAttentionSource = src;
   src.start();
 }
 
@@ -245,6 +260,8 @@ export function playAttentionChime(sound?: AttentionSoundId): void {
     const ac = getAudioContext();
     if (!ac) return;
     if (ac.state === 'suspended') ac.resume().catch(() => {});
+    const seq = ++attentionPlaySeq;
+    stopActiveAttentionSource();
     const id = resolveAttentionSound(sound ?? loadSettings().attentionSound);
     const ready = attentionBuffers.get(id);
     if (ready) {
@@ -256,7 +273,7 @@ export function playAttentionChime(sound?: AttentionSoundId): void {
       }
     }
     void decodeAttention(ac, id).then((decoded) => {
-      if (!decoded || ac.state === 'closed') return;
+      if (seq !== attentionPlaySeq || !decoded || ac.state === 'closed') return;
       try {
         startAttentionBuffer(ac, decoded);
       } catch {
