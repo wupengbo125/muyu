@@ -409,10 +409,13 @@
   height: 4px;
   border-radius: 2px;
   background: var(--c-line);
-  margin: 0 auto 10px;
 }
 .settings-sheet-handle {
-  padding: 2px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0;
   touch-action: none;
   cursor: grab;
 }
