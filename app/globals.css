@@ -466,3 +466,41 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+.settings-confirm-body {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.settings-confirm-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: rgb(var(--c-ink));
+}
+.settings-confirm-desc {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--c-muted));
+}
+.settings-confirm-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 140ms ease, transform 120ms ease;
+}
+.settings-confirm-btn:active:not(:disabled) { transform: scale(.98); }
+.settings-confirm-danger {
+  background: rgb(var(--c-danger));
+  border: 0;
+  color: #fff;
+}
+.settings-confirm-cancel {
+  background: rgb(var(--c-surface));
+  border: 1px solid var(--c-line);
+  color: rgb(var(--c-ink));
+}

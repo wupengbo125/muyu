@@ -21,6 +21,7 @@ export function SettingsClient() {
   const [openKey, setOpenKey] = useState<SectionKey | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [logoutSheetOpen, setLogoutSheetOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -38,6 +39,15 @@ export function SettingsClient() {
 
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    if (!logoutSheetOpen || busy) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLogoutSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [logoutSheetOpen, busy]);
 
   const toggle = (key: SectionKey) => {
     setOpenKey((cur) => (cur === key ? null : key));
@@ -95,12 +105,50 @@ export function SettingsClient() {
 
       <button
         type="button"
-        onClick={() => void logout()}
+        onClick={() => setLogoutSheetOpen(true)}
         disabled={busy}
         className="mine-logout"
       >
         退出登录
       </button>
+
+      {logoutSheetOpen && (
+        <>
+          <div
+            className="settings-sheet-scrim"
+            aria-hidden="true"
+            onClick={() => { if (!busy) setLogoutSheetOpen(false); }}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            className="settings-sheet"
+          >
+            <div className="settings-sheet-grab" aria-hidden="true" />
+            <div className="settings-sheet-body settings-confirm-body">
+              <h2 id="logout-confirm-title" className="settings-confirm-title">确认退出登录？</h2>
+              <p className="settings-confirm-desc">退出后将清除本机登录状态，并返回登录页。</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void logout()}
+                className="settings-confirm-btn settings-confirm-danger"
+              >
+                {busy ? '正在退出…' : '退出登录'}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setLogoutSheetOpen(false)}
+                className="settings-confirm-btn settings-confirm-cancel"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       <footer className="mine-footer">
         <p>{siteName} · {siteSubtitle}</p>
