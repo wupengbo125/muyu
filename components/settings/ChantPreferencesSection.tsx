@@ -34,7 +34,7 @@ const AUTO_TAP_OPTIONS = Array.from(
   (_, i) => AUTO_TAP_MIN_SECONDS + i,
 );
 
-export type PrefKey = 'sound' | 'caption' | 'attention' | 'timezone';
+export type PrefKey = 'sound' | 'caption' | 'autoTap' | 'attention' | 'timezone';
 
 export function ChantPreferencesSection({
   openKey,
@@ -164,29 +164,43 @@ export function ChantPreferencesSection({
       <div className="mine-item">
         <button
           type="button"
-          role="switch"
-          aria-checked={settings.autoTapEnabled}
           className="mine-row"
-          onClick={() => patch({ autoTapEnabled: !settings.autoTapEnabled })}
+          aria-expanded={openKey === 'autoTap'}
+          onClick={() => onToggle('autoTap')}
         >
           <Repeat size={18} className="mine-row-icon" />
-          <span className="mine-row-title">
-            <span>自动敲击</span>
-            <span className="mine-row-sub">每 {settings.autoTapSeconds} 秒自动敲一次，首页点木鱼启停</span>
+          <span className="mine-row-title">自动敲击</span>
+          <span className="mine-row-value tabular-nums">
+            {settings.autoTapEnabled ? `每 ${settings.autoTapSeconds} 秒` : '已关闭'}
           </span>
-          <span className="mine-switch" data-checked={settings.autoTapEnabled} aria-hidden="true">
-            <i />
-          </span>
+          <ChevronDown size={17} className="mine-row-chevron" data-open={openKey === 'autoTap'} />
         </button>
-        {settings.autoTapEnabled && (
+        {openKey === 'autoTap' && (
           <div className="mine-panel">
-            <WheelPicker
-              values={AUTO_TAP_OPTIONS}
-              value={settings.autoTapSeconds}
-              onChange={(autoTapSeconds) => patch({ autoTapSeconds })}
-              formatLabel={(s) => `${s} 秒`}
-              ariaLabel="自动敲击间隔（2 到 10 秒）"
-            />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.autoTapEnabled}
+              className="mine-subswitch"
+              onClick={() => patch({ autoTapEnabled: !settings.autoTapEnabled })}
+            >
+              <span className="mine-row-title">
+                <span>开启自动敲击</span>
+                <span className="mine-row-sub">首页点一下木鱼开始，再点一下停止</span>
+              </span>
+              <span className="mine-switch" data-checked={settings.autoTapEnabled} aria-hidden="true">
+                <i />
+              </span>
+            </button>
+            <div className="mt-3">
+              <WheelPicker
+                values={AUTO_TAP_OPTIONS}
+                value={settings.autoTapSeconds}
+                onChange={(autoTapSeconds) => patch({ autoTapSeconds })}
+                formatLabel={(s) => `${s} 秒`}
+                ariaLabel="自动敲击间隔（2 到 10 秒）"
+              />
+            </div>
           </div>
         )}
       </div>
