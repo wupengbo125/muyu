@@ -1,5 +1,10 @@
-// 字幕时长 / 时区 / 点击音效全局总开关 / 木鱼音色等可持久化设置的常量与 localStorage 读写
+// 字幕时长 / 时区 / 点击音效全局总开关 / 木鱼音色 / 别走神提醒等可持久化设置的常量与 localStorage 读写
 
+import {
+  DEFAULT_ATTENTION_SOUND,
+  resolveAttentionSound,
+  type AttentionSoundId,
+} from './attention-sounds';
 import { storageNamespace } from './brand';
 import { DEFAULT_FISH_SOUND, resolveFishSound, type FishSoundId } from './fish-sounds';
 
@@ -17,6 +22,8 @@ export interface Settings {
   soundVoice: FishSoundId;
   /** 别走神提醒开关：开启后每隔 50–100 秒随机出现一朵小莲花。 */
   attentionEnabled: boolean;
+  /** 别走神提醒音效（临时多选，定版后可精简）。 */
+  attentionSound: AttentionSoundId;
 }
 
 const SETTINGS_KEY = `${storageNamespace}:settings`;
@@ -33,6 +40,7 @@ export function defaultSettings(): Settings {
     soundEnabled: true,
     soundVoice: DEFAULT_FISH_SOUND,
     attentionEnabled: ATTENTION_DEFAULT_ENABLED,
+    attentionSound: DEFAULT_ATTENTION_SOUND,
   };
 }
 
@@ -56,6 +64,7 @@ export function loadSettings(): Settings {
       soundEnabled: parsed.soundEnabled !== false,
       soundVoice: resolveFishSound(parsed.soundVoice),
       attentionEnabled,
+      attentionSound: resolveAttentionSound(parsed.attentionSound),
     };
   } catch {
     return defaultSettings();

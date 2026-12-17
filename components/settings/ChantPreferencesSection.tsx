@@ -1,9 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bell, ChevronDown, Globe, MessageSquare, Volume2 } from 'lucide-react';
+import { Bell, ChevronDown, Globe, MessageSquare, Music2, Volume2 } from 'lucide-react';
+import {
+  ATTENTION_SOUNDS,
+  getAttentionSound,
+  resolveAttentionSound,
+  type AttentionSoundId,
+} from '@/lib/attention-sounds';
 import { FISH_SOUNDS, getFishSound, resolveFishSound, type FishSoundId } from '@/lib/fish-sounds';
-import { playWoodFish, preloadWoodFishSound } from '@/lib/sound';
+import {
+  playAttentionChime,
+  playWoodFish,
+  preloadAttentionSound,
+  preloadWoodFishSound,
+} from '@/lib/sound';
 import {
   CAPTION_MAX_MS,
   CAPTION_MIN_MS,
@@ -14,7 +25,7 @@ import {
   type Settings,
 } from '@/lib/settings';
 
-export type PrefKey = 'sound' | 'caption' | 'timezone';
+export type PrefKey = 'sound' | 'caption' | 'attentionSound' | 'timezone';
 
 export function ChantPreferencesSection({
   openKey,
@@ -41,6 +52,7 @@ export function ChantPreferencesSection({
       captionMs: clampCaptionMs(next.captionMs ?? settings.captionMs),
       attentionEnabled: next.attentionEnabled ?? settings.attentionEnabled,
       soundVoice: resolveFishSound(next.soundVoice ?? settings.soundVoice),
+      attentionSound: resolveAttentionSound(next.attentionSound ?? settings.attentionSound),
     };
     setSettings(merged);
     saveSettings(merged);
@@ -50,6 +62,11 @@ export function ChantPreferencesSection({
   const selectSound = (voice: FishSoundId) => {
     patch({ soundVoice: voice });
     playWoodFish(voice);
+  };
+
+  const selectAttentionSound = (sound: AttentionSoundId) => {
+    patch({ attentionSound: sound });
+    playAttentionChime(sound);
   };
 
   const saveTimeZone = () => {
@@ -64,6 +81,7 @@ export function ChantPreferencesSection({
   };
 
   const currentSound = getFishSound(settings.soundVoice);
+  const currentAttentionSound = getAttentionSound(settings.attentionSound);
 
   return (
     <section className="mine-group" aria-label="念诵偏好">
@@ -149,6 +167,48 @@ export function ChantPreferencesSection({
             <i />
           </span>
         </button>
+      </div>
+
+      <div className="mine-item">
+        <button
+          type="button"
+          className="mine-row"
+          aria-expanded={openKey === 'attentionSound'}
+          onClick={() => {
+            const nextOpen = openKey !== 'attentionSound';
+            onToggle('attentionSound');
+            if (nextOpen) {
+              for (const item of ATTENTION_SOUNDS) preloadAttentionSound(item.id);
+            }
+          }}
+        >
+          <Music2 size={18} className="mine-row-icon" />
+          <span className="mine-row-title">别走神音效（临时试选）</span>
+          <span className="mine-row-value">{currentAttentionSound.name}</span>
+          <ChevronDown size={17} className="mine-row-chevron" data-open={openKey === 'attentionSound'} />
+        </button>
+        {openKey === 'attentionSound' && (
+          <div className="mine-panel">
+            <div className="sound-grid" role="group" aria-label="别走神音效">
+              {ATTENTION_SOUNDS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="sound-option"
+                  aria-pressed={settings.attentionSound === item.id}
+                  onClick={() => selectAttentionSound(item.id)}
+                >
+                  <span className="sound-option-top">
+                    <span className="sound-option-name">{item.name}</span>
+                    <span className="sound-option-size">{item.tag}</span>
+                  </span>
+                  <span className="sound-option-desc">{item.desc}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">点击试听并选中（共 10 种候选，选定后可精简为 1 种）；即使木鱼静音也会发声。</p>
+          </div>
+        )}
       </div>
 
       <div className="mine-item">

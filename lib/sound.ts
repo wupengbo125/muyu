@@ -1,3 +1,8 @@
+import {
+  getAttentionSound,
+  resolveAttentionSound,
+  type AttentionSoundId,
+} from './attention-sounds';
 import { getFishSound, resolveFishSound, type FishSoundId } from './fish-sounds';
 import { loadSettings } from './settings';
 
@@ -26,13 +31,8 @@ let audioCtx: AudioContext | null = null;
 const voiceBuffers = new Map<FishSoundId, AudioBuffer>();
 const voiceDataPromises = new Map<FishSoundId, Promise<ArrayBuffer | null>>();
 
-let chimeBuffer: AudioBuffer | null = null;
-let chimeDataPromise: Promise<ArrayBuffer | null> | null =
-  typeof window !== 'undefined'
-    ? fetch('/bowl-low.wav')
-        .then((r) => r.arrayBuffer() as Promise<ArrayBuffer>)
-        .catch(() => null)
-    : null;
+const attentionBuffers = new Map<AttentionSoundId, AudioBuffer>();
+const attentionDataPromises = new Map<AttentionSoundId, Promise<ArrayBuffer | null>>();
 let iosAudioUnlocked = false;
 
 function fetchVoiceData(voice: FishSoundId): Promise<ArrayBuffer | null> {
@@ -56,9 +56,32 @@ function fetchVoiceData(voice: FishSoundId): Promise<ArrayBuffer | null> {
   return p;
 }
 
-// 浏览器端预先拉取当前所选音色，避免首敲延迟
+function fetchAttentionData(sound: AttentionSoundId): Promise<ArrayBuffer | null> {
+  const cached = attentionDataPromises.get(sound);
+  if (cached) return cached;
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  const { src } = getAttentionSound(sound);
+  const p = fetch(src)
+    .then((r) => {
+      if (!r.ok) {
+        attentionDataPromises.delete(sound);
+        return null;
+      }
+      return r.arrayBuffer() as Promise<ArrayBuffer>;
+    })
+    .catch(() => {
+      attentionDataPromises.delete(sound);
+      return null;
+    });
+  attentionDataPromises.set(sound, p);
+  return p;
+}
+
+// 浏览器端预先拉取当前所选木鱼音色与别走神音效，避免首敲延迟
 if (typeof window !== 'undefined') {
-  void fetchVoiceData(loadSettings().soundVoice);
+  const initial = loadSettings();
+  void fetchVoiceData(initial.soundVoice);
+  void fetchAttentionData(initial.attentionSound);
 }
 
 if (typeof document !== 'undefined') {
@@ -67,7 +90,7 @@ if (typeof document !== 'undefined') {
       try { audioCtx.close(); } catch {}
       audioCtx = null;
       voiceBuffers.clear();
-      chimeBuffer = null;
+      attentionBuffers.clear();
     }
   });
 }
@@ -101,21 +124,13 @@ function getAudioContext(): AudioContext | null {
       try { audioCtx.close(); } catch {}
       audioCtx = null;
       voiceBuffers.clear();
-      chimeBuffer = null;
+      attentionBuffers.clear();
     }
     if (!audioCtx) {
       audioCtx = new Ctor();
-      const activeVoice = loadSettings().soundVoice;
-      void decodeVoice(audioCtx, activeVoice);
-      // 钵音也提前解码好，别等莲花出现那一下才现拉现解，弱网时会没声。
-      chimeDataPromise
-        ?.then((buf) => (buf && audioCtx ? audioCtx.decodeAudioData(buf.slice(0)) : null))
-        .then((decoded) => {
-          if (decoded) chimeBuffer = decoded;
-        })
-        .catch(() => {
-          chimeDataPromise = null;
-        });
+      const active = loadSettings();
+      void decodeVoice(audioCtx, active.soundVoice);
+      void decodeAttention(audioCtx, active.attentionSound);
     }
     return audioCtx;
   } catch {
@@ -141,6 +156,27 @@ function decodeVoice(ac: AudioContext, voice: FishSoundId): Promise<AudioBuffer 
     .catch(() => null);
 }
 
+function decodeAttention(ac: AudioContext, sound: AttentionSoundId): Promise<AudioBuffer | null> {
+  const ready = attentionBuffers.get(sound);
+  if (ready) return Promise.resolve(ready);
+  return fetchAttentionData(sound)
+    .then((buf) => {
+      if (!buf || ac.state === 'closed') return null;
+      return ac.decodeAudioData(buf.slice(0));
+    })
+    .then((decoded) => {
+      if (decoded && ac.state !== 'closed') {
+        attentionBuffers.set(sound, decoded);
+        return decoded;
+      }
+      return null;
+    })
+    .catch(() => {
+      attentionDataPromises.delete(sound);
+      return null;
+    });
+}
+
 /** 轻微自然手敲起伏：每次敲击 ±1.2% 音高微移与 0.94–1.0 力度微差，避免机械连发感。 */
 function startNaturalTap(ac: AudioContext, buffer: AudioBuffer): void {
   const src = ac.createBufferSource();
@@ -148,6 +184,15 @@ function startNaturalTap(ac: AudioContext, buffer: AudioBuffer): void {
   src.playbackRate.value = 0.988 + Math.random() * 0.024;
   const gain = ac.createGain();
   gain.gain.value = 0.94 + Math.random() * 0.06;
+  src.connect(gain).connect(ac.destination);
+  src.start();
+}
+
+function startAttentionBuffer(ac: AudioContext, buffer: AudioBuffer): void {
+  const src = ac.createBufferSource();
+  const gain = ac.createGain();
+  gain.gain.value = 1.0;
+  src.buffer = buffer;
   src.connect(gain).connect(ac.destination);
   src.start();
 }
@@ -173,7 +218,7 @@ function playBuffer(ac: AudioContext, voice: FishSoundId): void {
   });
 }
 
-/** 预加载指定音色（设置页切换或打开面板时可调用）。 */
+/** 预加载指定木鱼音色（设置页切换或打开面板时可调用）。 */
 export function preloadWoodFishSound(voice?: FishSoundId): void {
   try {
     const id = resolveFishSound(voice ?? loadSettings().soundVoice);
@@ -183,49 +228,41 @@ export function preloadWoodFishSound(voice?: FishSoundId): void {
   }
 }
 
-/** 专注提醒未点掉时敲木鱼的声音：一声清亮的磬音，和木鱼声区分开。 */
-export function playAttentionChime(): void {
+/** 预加载指定别走神提醒音效（打开试选面板时可调用）。 */
+export function preloadAttentionSound(sound?: AttentionSoundId): void {
+  try {
+    const id = resolveAttentionSound(sound ?? loadSettings().attentionSound);
+    void fetchAttentionData(id);
+  } catch {
+    /* 静默 */
+  }
+}
+
+/** 专注提醒未点掉时敲木鱼的声音：响亮清晰的提醒音，不受木鱼静音影响。 */
+export function playAttentionChime(sound?: AttentionSoundId): void {
   try {
     unlockIosAudioOnce();
     const ac = getAudioContext();
     if (!ac) return;
     if (ac.state === 'suspended') ac.resume().catch(() => {});
-    if (chimeBuffer) {
-      const src = ac.createBufferSource();
-      const gain = ac.createGain();
-      gain.gain.value = 0.55;
-      src.buffer = chimeBuffer;
-      src.connect(gain).connect(ac.destination);
-      src.start();
-      return;
+    const id = resolveAttentionSound(sound ?? loadSettings().attentionSound);
+    const ready = attentionBuffers.get(id);
+    if (ready) {
+      try {
+        startAttentionBuffer(ac, ready);
+        return;
+      } catch {
+        attentionBuffers.delete(id);
+      }
     }
-    // 首次加载失败（弱网/离线）时 promise 为 null：这里补一次拉取，避免从此永远没声。
-    if (!chimeDataPromise && typeof window !== 'undefined') {
-      chimeDataPromise = fetch('/bowl-low.wav')
-        .then((r) => r.arrayBuffer() as Promise<ArrayBuffer>)
-        .catch(() => null);
-    }
-    if (chimeDataPromise) {
-      chimeDataPromise
-        .then((buf) => (buf && ac.state !== 'closed' ? ac.decodeAudioData(buf.slice(0)) : null))
-        .then((decoded) => {
-          if (!decoded) {
-            chimeDataPromise = null;
-            return;
-          }
-          chimeBuffer = decoded;
-          if (ac.state === 'closed') return;
-          const src = ac.createBufferSource();
-          const gain = ac.createGain();
-          gain.gain.value = 0.55;
-          src.buffer = decoded;
-          src.connect(gain).connect(ac.destination);
-          src.start();
-        })
-        .catch(() => {
-          chimeDataPromise = null;
-        });
-    }
+    void decodeAttention(ac, id).then((decoded) => {
+      if (!decoded || ac.state === 'closed') return;
+      try {
+        startAttentionBuffer(ac, decoded);
+      } catch {
+        /* 静默 */
+      }
+    });
   } catch {
     /* 静默 */
   }

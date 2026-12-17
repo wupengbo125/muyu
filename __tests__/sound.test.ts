@@ -46,3 +46,28 @@ describe('prefersReducedMotion', () => {
     expect(prefersReducedMotion()).toBe(false);
   });
 });
+
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ATTENTION_SOUNDS,
+  DEFAULT_ATTENTION_SOUND,
+  getAttentionSound,
+  resolveAttentionSound,
+} from '@/lib/attention-sounds';
+
+describe('别走神 10 种候选音效', () => {
+  it('共 10 种音效且每个 wav 文件都真实存在、非法值回落默认', () => {
+    expect(ATTENTION_SOUNDS).toHaveLength(10);
+    const ids = new Set(ATTENTION_SOUNDS.map((s) => s.id));
+    expect(ids.size).toBe(10);
+    for (const item of ATTENTION_SOUNDS) {
+      const diskPath = join(process.cwd(), 'public', item.src.replace(/^\//, ''));
+      expect(existsSync(diskPath)).toBe(true);
+      expect(resolveAttentionSound(item.id)).toBe(item.id);
+      expect(getAttentionSound(item.id).src).toBe(item.src);
+    }
+    expect(resolveAttentionSound('unknown-sound')).toBe(DEFAULT_ATTENTION_SOUND);
+    expect(resolveAttentionSound(null)).toBe(DEFAULT_ATTENTION_SOUND);
+  });
+});

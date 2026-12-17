@@ -300,17 +300,20 @@
 .attention-dot img { width: 26px; height: 26px; object-fit: contain; }
 .attention-hint {
   position: absolute;
-  top: calc(100% - 4px);
   white-space: nowrap;
-  font-size: 11px;
-  line-height: 1.2;
-  padding: 3px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .02em;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: rgb(var(--c-surface) / .95);
-  border: 1px solid var(--c-line);
-  color: rgb(var(--c-ink));
-  box-shadow: 0 2px 8px rgb(var(--c-scrim) / .16);
+  background: rgb(var(--c-accent));
+  border: 1px solid rgb(var(--c-accent));
+  color: rgb(var(--c-bg));
+  box-shadow: 0 6px 18px rgb(var(--c-scrim) / .24);
 }
+.attention-hint[data-valign='bottom'] { top: calc(100% + 2px); }
+.attention-hint[data-valign='top'] { bottom: calc(100% + 2px); }
 .attention-hint[data-align='left'] { left: 0; }
 .attention-hint[data-align='center'] { left: 50%; transform: translateX(-50%); }
 .attention-hint[data-align='right'] { right: 0; }

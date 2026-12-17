@@ -25,10 +25,20 @@ import { ChantCounts } from './ChantCounts';
 import { useChant } from './useChant';
 
 // 莲花只出现在木鱼周围的空白处，每次随机，防止肌肉记忆直接点掉。
-const ATTENTION_SPOTS: ReadonlyArray<{ top: string; left: string; align: 'left' | 'center' | 'right' }> = [
-  { top: '8%', left: '10%', align: 'left' }, { top: '6%', left: '50%', align: 'center' }, { top: '10%', left: '82%', align: 'right' },
-  { top: '46%', left: '5%', align: 'left' }, { top: '46%', left: '88%', align: 'right' },
-  { top: '78%', left: '12%', align: 'left' }, { top: '82%', left: '48%', align: 'center' }, { top: '76%', left: '80%', align: 'right' },
+const ATTENTION_SPOTS: ReadonlyArray<{
+  top: string;
+  left: string;
+  align: 'left' | 'center' | 'right';
+  vAlign: 'bottom' | 'top';
+}> = [
+  { top: '8%', left: '10%', align: 'left', vAlign: 'bottom' },
+  { top: '6%', left: '50%', align: 'center', vAlign: 'bottom' },
+  { top: '10%', left: '82%', align: 'right', vAlign: 'bottom' },
+  { top: '46%', left: '5%', align: 'left', vAlign: 'bottom' },
+  { top: '46%', left: '88%', align: 'right', vAlign: 'bottom' },
+  { top: '78%', left: '12%', align: 'left', vAlign: 'top' },
+  { top: '82%', left: '48%', align: 'center', vAlign: 'top' },
+  { top: '76%', left: '80%', align: 'right', vAlign: 'top' },
 ];
 
 // 时间模式统一按整分钟展示，不带冒号：本次 X 分，今日/累计 X 分（满 60 分进成 X 时 X 分）。
@@ -217,7 +227,7 @@ export function ChantClient() {
                 >
                   <span className="attention-lotus"><img src="/lotus.png" width={26} height={26} alt="" draggable={false} /></span>
                   {showHint && (
-                    <span className="attention-hint" data-align={spot.align}>点击这里继续</span>
+                    <span className="attention-hint" data-align={spot.align} data-valign={spot.vAlign}>点击这里继续</span>
                   )}
                 </button>
               );
