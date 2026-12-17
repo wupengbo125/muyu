@@ -1,4 +1,4 @@
-// 别走神提醒音效目录（临时 10 选 1 试听用，定版后可精简为单个音效）。
+// 别走神提醒音效目录。
 
 export interface AttentionSound {
   readonly id: AttentionSoundId;

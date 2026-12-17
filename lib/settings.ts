@@ -26,7 +26,7 @@ export interface Settings {
   soundVoice: FishSoundId;
   /** 别走神提醒开关：开启后每隔 50–100 秒随机出现一朵小莲花。 */
   attentionEnabled: boolean;
-  /** 别走神提醒音效（临时多选，定版后可精简）。 */
+  /** 别走神提醒音效。 */
   attentionSound: AttentionSoundId;
   /** 自动敲击模式：开启后首页轻点木鱼启动自动敲击，再点停止。 */
   autoTapEnabled: boolean;

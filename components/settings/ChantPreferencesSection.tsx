@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bell, ChevronDown, Globe, MessageSquare, Music2, Repeat, Volume2 } from 'lucide-react';
+import { Bell, ChevronDown, Globe, MessageSquare, Repeat, Volume2 } from 'lucide-react';
 import {
   ATTENTION_SOUNDS,
   getAttentionSound,
@@ -34,7 +34,7 @@ const AUTO_TAP_OPTIONS = Array.from(
   (_, i) => AUTO_TAP_MIN_SECONDS + i,
 );
 
-export type PrefKey = 'sound' | 'caption' | 'attentionSound' | 'timezone';
+export type PrefKey = 'sound' | 'caption' | 'attention' | 'timezone';
 
 export function ChantPreferencesSection({
   openKey,
@@ -194,43 +194,41 @@ export function ChantPreferencesSection({
       <div className="mine-item">
         <button
           type="button"
-          role="switch"
-          aria-checked={settings.attentionEnabled}
           className="mine-row"
-          onClick={() => patch({ attentionEnabled: !settings.attentionEnabled })}
-        >
-          <Bell size={18} className="mine-row-icon" />
-          <span className="mine-row-title">
-            <span>别走神提醒</span>
-            <span className="mine-row-sub">50–100 秒随机出现小莲花</span>
-          </span>
-          <span className="mine-switch" data-checked={settings.attentionEnabled} aria-hidden="true">
-            <i />
-          </span>
-        </button>
-      </div>
-
-      <div className="mine-item">
-        <button
-          type="button"
-          className="mine-row"
-          aria-expanded={openKey === 'attentionSound'}
+          aria-expanded={openKey === 'attention'}
           onClick={() => {
-            const nextOpen = openKey !== 'attentionSound';
-            onToggle('attentionSound');
+            const nextOpen = openKey !== 'attention';
+            onToggle('attention');
             if (nextOpen) {
               for (const item of ATTENTION_SOUNDS) preloadAttentionSound(item.id);
             }
           }}
         >
-          <Music2 size={18} className="mine-row-icon" />
-          <span className="mine-row-title">别走神音效（临时试选）</span>
-          <span className="mine-row-value">{currentAttentionSound.name}</span>
-          <ChevronDown size={17} className="mine-row-chevron" data-open={openKey === 'attentionSound'} />
+          <Bell size={18} className="mine-row-icon" />
+          <span className="mine-row-title">别走神提醒</span>
+          <span className="mine-row-value">
+            {settings.attentionEnabled ? currentAttentionSound.name : '已关闭'}
+          </span>
+          <ChevronDown size={17} className="mine-row-chevron" data-open={openKey === 'attention'} />
         </button>
-        {openKey === 'attentionSound' && (
+        {openKey === 'attention' && (
           <div className="mine-panel">
-            <div className="sound-grid" role="group" aria-label="别走神音效">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.attentionEnabled}
+              className="mine-subswitch"
+              onClick={() => patch({ attentionEnabled: !settings.attentionEnabled })}
+            >
+              <span className="mine-row-title">
+                <span>开启别走神提醒</span>
+                <span className="mine-row-sub">50–100 秒随机出现小莲花</span>
+              </span>
+              <span className="mine-switch" data-checked={settings.attentionEnabled} aria-hidden="true">
+                <i />
+              </span>
+            </button>
+            <div className="sound-grid mt-3" role="group" aria-label="别走神提醒音效">
               {ATTENTION_SOUNDS.map((item) => (
                 <button
                   key={item.id}
@@ -247,7 +245,7 @@ export function ChantPreferencesSection({
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-muted">点击试听并选中（共 10 种候选，选定后可精简为 1 种）；即使木鱼静音也会发声。</p>
+            <p className="mt-2 text-xs text-muted">点击即可试听并切换，木鱼静音时依然发声。</p>
           </div>
         )}
       </div>
