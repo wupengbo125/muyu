@@ -317,6 +317,7 @@
 .attention-hint[data-align='left'] { left: 0; }
 .attention-hint[data-align='center'] { left: 50%; transform: translateX(-50%); }
 .attention-hint[data-align='right'] { right: 0; }
+.chant-auto-status { margin-top: 8px; font-size: 12.5px; color: rgb(var(--c-muted)); text-align: center; }
 @keyframes attention-breath {
   0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-accent) / .38); opacity: .85; }
   50% { box-shadow: 0 0 0 12px rgb(var(--c-accent) / 0); opacity: 1; }

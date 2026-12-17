@@ -8,7 +8,7 @@ import { storageNamespace } from '@/lib/brand';
 import { hasSkinStageEffect, skinTierKey } from '@/lib/fish-skins';
 import { useSkin } from './SkinContext';
 import { refreshJourneyStats } from '@/lib/journey-sync';
-import { loadSettings, saveSettings } from '@/lib/settings';
+import { AUTO_TAP_INTERVAL_MS, loadSettings, saveSettings } from '@/lib/settings';
 import {
   ATTENTION_HINT_LIMIT,
   readAttentionHintCount,
@@ -66,13 +66,18 @@ export function ChantClient() {
   const { counters, states, caption, loading, error, feedbackTap, refreshCounts } = useChant();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [autoTapEnabled, setAutoTapEnabled] = useState(false);
+  const [autoTapRunning, setAutoTapRunning] = useState(false);
+  const [autoPulseToken, setAutoPulseToken] = useState(0);
   const [attentionHintCount, setAttentionHintCount] = useState(ATTENTION_HINT_LIMIT);
   const [snapshot, setSnapshot] = useState<ChantSnapshot>(INITIAL_SNAPSHOT);
   const { activeSkin, activeSkinId } = useSkin();
   const engineRef = useRef<ChantEngine | null>(null);
 
   useEffect(() => {
-    setSoundEnabled(loadSettings().soundEnabled);
+    const loaded = loadSettings();
+    setSoundEnabled(loaded.soundEnabled);
+    setAutoTapEnabled(loaded.autoTapEnabled);
     setAttentionHintCount(readAttentionHintCount(window.localStorage));
     const requested = new URLSearchParams(window.location.search).get('counter');
     try {
@@ -107,9 +112,13 @@ export function ChantClient() {
         event.returnValue = '';
       }
     };
-    const onPageHide = () => engine.discard();
+    const onPageHide = () => {
+      setAutoTapRunning(false);
+      engine.discard();
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
+        setAutoTapRunning(false);
         engine.discard();
       } else {
         void refreshCounts().catch(() => undefined);
@@ -153,6 +162,58 @@ export function ChantClient() {
       attentionEnabled: currentSettings.attentionEnabled,
     });
   }, [selected?.id, isTime, idleSeconds, threshold, currentSettings.timeZone, currentSettings.attentionEnabled]);
+
+  const performTap = () => {
+    if (!selected) return;
+    const outcome = engineRef.current?.tap();
+    if (!outcome || outcome.kind === 'ignored') return;
+    if (outcome.kind === 'attention-chime') {
+      if (outcome.shouldChime) playAttentionChime();
+      return;
+    }
+    feedbackTap(selected, outcome.taps);
+  };
+
+  const performTapRef = useRef(performTap);
+  performTapRef.current = performTap;
+
+  // 切换发愿或关闭自动敲击开关时停止当前自动敲击
+  useEffect(() => {
+    setAutoTapRunning(false);
+  }, [selected?.id, autoTapEnabled]);
+
+  // 自动敲击主循环：每 2 秒自动敲一次并触发木鱼涟漪动画
+  useEffect(() => {
+    if (!autoTapEnabled || !autoTapRunning || !selected) return;
+    const id = window.setInterval(() => {
+      performTapRef.current();
+      setAutoPulseToken((n) => n + 1);
+    }, AUTO_TAP_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [autoTapEnabled, autoTapRunning, selected]);
+
+  // 自动敲击运行期间尝试申请 Screen Wake Lock，支持该 API 的手机浏览器可保持常亮
+  useEffect(() => {
+    if (!autoTapRunning) return;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+    const wakeLock = (navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    }).wakeLock;
+    if (wakeLock?.request) {
+      void wakeLock.request('screen').then((s) => {
+        if (cancelled) {
+          void s.release().catch(() => {});
+        } else {
+          sentinel = s;
+        }
+      }).catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+      if (sentinel) void sentinel.release().catch(() => {});
+    };
+  }, [autoTapRunning]);
 
   const pendingExtra = engineRef.current?.pendingFor(selected?.id) ?? 0;
   const shownToday = (state?.today ?? 0) + pendingExtra;
@@ -234,14 +295,18 @@ export function ChantClient() {
             })()}
             <WoodenFish
               skinId={activeSkinId}
+              autoPulseToken={autoPulseToken}
               onTap={() => {
-                const outcome = engineRef.current?.tap();
-                if (!outcome || outcome.kind === 'ignored') return;
-                if (outcome.kind === 'attention-chime') {
-                  if (outcome.shouldChime) playAttentionChime();
+                if (autoTapEnabled) {
+                  if (autoTapRunning) {
+                    setAutoTapRunning(false);
+                    return;
+                  }
+                  performTap();
+                  setAutoTapRunning(true);
                   return;
                 }
-                feedbackTap(selected, outcome.taps);
+                performTap();
               }}
             />
           </div>
@@ -262,6 +327,11 @@ export function ChantClient() {
               paused={snapshot.paused}
               progress={selected.target ? Math.min(100, Math.max(0, ((shownTotal - (selected.rounds_done ?? 0) * selected.target) / selected.target) * 100)) : null}
             />
+          )}
+          {autoTapEnabled && (
+            <p className="chant-auto-status" role="status" aria-live="polite">
+              {autoTapRunning ? '自动敲击中 · 轻点木鱼停止' : '自动敲击已开 · 轻点木鱼开始'}
+            </p>
           )}
         </div>
       )}

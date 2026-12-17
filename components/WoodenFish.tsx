@@ -28,7 +28,7 @@ const SPARK_COUNT: Record<FishSkinEffect, number> = {
   prism: 8,
 };
 
-export function WoodenFish({ onTap, disabled, skinId }: { onTap: () => void; disabled?: boolean; skinId?: FishSkinId }) {
+export function WoodenFish({ onTap, disabled, skinId, autoPulseToken = 0 }: { onTap: () => void; disabled?: boolean; skinId?: FishSkinId; autoPulseToken?: number }) {
   const [ripples, setRipples] = useState<Ripple[]>([]);
   const [pressed, setPressed] = useState(false);
   const seq = useRef(0);
@@ -42,12 +42,7 @@ export function WoodenFish({ onTap, disabled, skinId }: { onTap: () => void; dis
     };
   }, []);
 
-  const triggerTap = () => {
-    if (disabled) return;
-    const now = performance.now();
-    if (now - lastTapAt.current < TAP_COOLDOWN_MS) return;
-    lastTapAt.current = now;
-    onTap();
+  const playTapVisual = () => {
     setPressed(true);
     if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
     pressTimer.current = window.setTimeout(() => {
@@ -57,6 +52,19 @@ export function WoodenFish({ onTap, disabled, skinId }: { onTap: () => void; dis
     const id = ++seq.current;
     setRipples((r) => [...r, { id }]);
     window.setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 880);
+  };
+
+  useEffect(() => {
+    if (autoPulseToken > 0) playTapVisual();
+  }, [autoPulseToken]);
+
+  const triggerTap = () => {
+    if (disabled) return;
+    const now = performance.now();
+    if (now - lastTapAt.current < TAP_COOLDOWN_MS) return;
+    lastTapAt.current = now;
+    onTap();
+    playTapVisual();
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {

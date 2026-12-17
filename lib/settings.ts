@@ -13,6 +13,7 @@ export const CAPTION_MAX_MS = 10000;
 export const CAPTION_DEFAULT_MS = 1200;
 export const DEFAULT_TIMEZONE = 'Asia/Shanghai';
 export const ATTENTION_DEFAULT_ENABLED = true;
+export const AUTO_TAP_INTERVAL_MS = 2000;
 
 export interface Settings {
   captionMs: number;
@@ -24,6 +25,8 @@ export interface Settings {
   attentionEnabled: boolean;
   /** 别走神提醒音效（临时多选，定版后可精简）。 */
   attentionSound: AttentionSoundId;
+  /** 自动敲击模式：开启后首页轻点木鱼启动每 2 秒自动敲击，再点停止。 */
+  autoTapEnabled: boolean;
 }
 
 const SETTINGS_KEY = `${storageNamespace}:settings`;
@@ -41,6 +44,7 @@ export function defaultSettings(): Settings {
     soundVoice: DEFAULT_FISH_SOUND,
     attentionEnabled: ATTENTION_DEFAULT_ENABLED,
     attentionSound: DEFAULT_ATTENTION_SOUND,
+    autoTapEnabled: false,
   };
 }
 
@@ -65,6 +69,7 @@ export function loadSettings(): Settings {
       soundVoice: resolveFishSound(parsed.soundVoice),
       attentionEnabled,
       attentionSound: resolveAttentionSound(parsed.attentionSound),
+      autoTapEnabled: parsed.autoTapEnabled === true,
     };
   } catch {
     return defaultSettings();

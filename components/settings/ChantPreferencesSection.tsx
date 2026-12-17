@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bell, ChevronDown, Globe, MessageSquare, Music2, Volume2 } from 'lucide-react';
+import { Bell, ChevronDown, Globe, MessageSquare, Music2, Repeat, Volume2 } from 'lucide-react';
 import {
   ATTENTION_SOUNDS,
   getAttentionSound,
@@ -53,6 +53,7 @@ export function ChantPreferencesSection({
       attentionEnabled: next.attentionEnabled ?? settings.attentionEnabled,
       soundVoice: resolveFishSound(next.soundVoice ?? settings.soundVoice),
       attentionSound: resolveAttentionSound(next.attentionSound ?? settings.attentionSound),
+      autoTapEnabled: next.autoTapEnabled ?? settings.autoTapEnabled,
     };
     setSettings(merged);
     saveSettings(merged);
@@ -148,6 +149,25 @@ export function ChantPreferencesSection({
             />
           </div>
         )}
+      </div>
+
+      <div className="mine-item">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.autoTapEnabled}
+          className="mine-row"
+          onClick={() => patch({ autoTapEnabled: !settings.autoTapEnabled })}
+        >
+          <Repeat size={18} className="mine-row-icon" />
+          <span className="mine-row-title">
+            <span>自动敲击</span>
+            <span className="mine-row-sub">每 2 秒自动敲一次，首页点木鱼启停</span>
+          </span>
+          <span className="mine-switch" data-checked={settings.autoTapEnabled} aria-hidden="true">
+            <i />
+          </span>
+        </button>
       </div>
 
       <div className="mine-item">
