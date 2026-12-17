@@ -191,23 +191,25 @@ export function ChantPreferencesSection({
                 <i />
               </span>
             </button>
-            <div className="interval-row">
-              <label htmlFor="auto-tap-interval" className="interval-label">敲击间隔</label>
-              <div className="interval-pill">
-                <select
-                  id="auto-tap-interval"
-                  aria-label="自动敲击间隔（2 到 10 秒）"
-                  value={settings.autoTapSeconds}
-                  onChange={(event) => patch({ autoTapSeconds: Number(event.target.value) })}
-                  className="interval-select"
-                >
-                  {AUTO_TAP_OPTIONS.map((sec) => (
-                    <option key={sec} value={sec}>{sec} 秒</option>
-                  ))}
-                </select>
-                <ChevronDown size={14} className="interval-pill-icon" aria-hidden="true" />
+            {settings.autoTapEnabled && (
+              <div className="interval-row">
+                <label htmlFor="auto-tap-interval" className="interval-label">敲击间隔</label>
+                <div className="interval-pill">
+                  <select
+                    id="auto-tap-interval"
+                    aria-label="自动敲击间隔（2 到 10 秒）"
+                    value={settings.autoTapSeconds}
+                    onChange={(event) => patch({ autoTapSeconds: Number(event.target.value) })}
+                    className="interval-select"
+                  >
+                    {AUTO_TAP_OPTIONS.map((sec) => (
+                      <option key={sec} value={sec}>{sec} 秒</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={14} className="interval-pill-icon" aria-hidden="true" />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </div>
