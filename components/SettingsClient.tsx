@@ -13,7 +13,7 @@ import { ChantPreferencesSection } from './settings/ChantPreferencesSection';
 import { ProfileSection } from './settings/ProfileSection';
 import { SkinGallerySection } from './settings/SkinGallerySection';
 
-type SectionKey = 'profile' | 'skin' | 'theme' | 'palette' | 'sound' | 'caption' | 'autoTap' | 'attention' | 'timezone' | 'admin';
+type SectionKey = 'profile' | 'skin' | 'theme' | 'palette' | 'sound' | 'caption' | 'attention' | 'timezone' | 'admin';
 
 export function SettingsClient() {
   const router = useRouter();

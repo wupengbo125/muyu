@@ -318,7 +318,6 @@
 .attention-hint[data-align='left'] { left: 0; }
 .attention-hint[data-align='center'] { left: 50%; transform: translateX(-50%); }
 .attention-hint[data-align='right'] { right: 0; }
-.chant-auto-status { margin-top: 8px; font-size: 12.5px; color: rgb(var(--c-muted)); text-align: center; }
 
 .wheel-picker {
   position: relative;
@@ -396,3 +395,74 @@
   50% { box-shadow: 0 0 0 12px rgb(var(--c-accent) / 0); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.settings-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(var(--c-scrim) / .42);
+  backdrop-filter: blur(2px);
+  animation: fadeIn 180ms ease-out;
+}
+.settings-sheet {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  z-index: 61;
+  width: min(100%, 460px);
+  background: rgb(var(--c-bg));
+  border-top: 1px solid var(--c-line);
+  border-radius: 20px 20px 0 0;
+  padding: 10px 0 calc(env(safe-area-inset-bottom) + 18px);
+  box-shadow: 0 -20px 44px -18px rgb(var(--c-scrim) / .38);
+  overscroll-behavior: contain;
+  animation: sheetUp 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.settings-sheet-grab {
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-line);
+  margin: 0 auto 10px;
+}
+.settings-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 20px 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.settings-sheet-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: rgb(var(--c-ink));
+}
+.settings-sheet-done {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: rgb(var(--c-accent));
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-sheet-body {
+  padding: 16px 20px 4px;
+}
+.settings-sheet-label {
+  margin: 16px 2px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgb(var(--c-muted));
+}
+@keyframes sheetUp {
+  from { transform: translate(-50%, 100%); }
+  to { transform: translate(-50%, 0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -330,11 +330,6 @@ export function ChantClient() {
               progress={selected.target ? Math.min(100, Math.max(0, ((shownTotal - (selected.rounds_done ?? 0) * selected.target) / selected.target) * 100)) : null}
             />
           )}
-          {autoTapEnabled && (
-            <p className="chant-auto-status" role="status" aria-live="polite">
-              {autoTapRunning ? `自动敲击中（每 ${autoTapSeconds} 秒） · 轻点木鱼停止` : `自动敲击已开（每 ${autoTapSeconds} 秒） · 轻点木鱼开始`}
-            </p>
-          )}
         </div>
       )}
     </main>
