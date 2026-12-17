@@ -77,8 +77,8 @@ try:
     print(f"SERVER_READY {base}")
 
     # Feature 1: Auth gate, reserved admin username, login, and cross-user isolation
-    st, _, _ = req(anon, "GET", "/")
-    assert st in (302, 307), f"Unauth / expected redirect, got {st}"
+    st, _, _ = req(anon, "GET", "/api/counters")
+    assert st == 401, f"Unauth /api/counters expected 401, got {st}"
 
     st, _, _ = req(
         anon, "POST", "/api/auth/register",

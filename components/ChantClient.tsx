@@ -9,6 +9,12 @@ import { hasSkinStageEffect, skinTierKey } from '@/lib/fish-skins';
 import { useSkin } from './SkinContext';
 import { refreshJourneyStats } from '@/lib/journey-sync';
 import { loadSettings, saveSettings } from '@/lib/settings';
+import {
+  ATTENTION_HINT_LIMIT,
+  readAttentionHintCount,
+  recordAttentionHintDismissal,
+  shouldShowAttentionHint,
+} from '@/lib/attention';
 import { ChantEngine, type ChantSnapshot } from '@/lib/chant-engine';
 import { sendChantReportHttp } from '@/lib/chant-report';
 import { playAttentionChime } from '@/lib/sound';
@@ -19,10 +25,10 @@ import { ChantCounts } from './ChantCounts';
 import { useChant } from './useChant';
 
 // 莲花只出现在木鱼周围的空白处，每次随机，防止肌肉记忆直接点掉。
-const ATTENTION_SPOTS = [
-  { top: '8%', left: '10%' }, { top: '6%', left: '50%' }, { top: '10%', left: '82%' },
-  { top: '46%', left: '5%' }, { top: '46%', left: '88%' },
-  { top: '78%', left: '12%' }, { top: '82%', left: '48%' }, { top: '76%', left: '80%' },
+const ATTENTION_SPOTS: ReadonlyArray<{ top: string; left: string; align: 'left' | 'center' | 'right' }> = [
+  { top: '8%', left: '10%', align: 'left' }, { top: '6%', left: '50%', align: 'center' }, { top: '10%', left: '82%', align: 'right' },
+  { top: '46%', left: '5%', align: 'left' }, { top: '46%', left: '88%', align: 'right' },
+  { top: '78%', left: '12%', align: 'left' }, { top: '82%', left: '48%', align: 'center' }, { top: '76%', left: '80%', align: 'right' },
 ];
 
 // 时间模式统一按整分钟展示，不带冒号：本次 X 分，今日/累计 X 分（满 60 分进成 X 时 X 分）。
@@ -50,12 +56,14 @@ export function ChantClient() {
   const { counters, states, caption, loading, error, feedbackTap, refreshCounts } = useChant();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [attentionHintCount, setAttentionHintCount] = useState(ATTENTION_HINT_LIMIT);
   const [snapshot, setSnapshot] = useState<ChantSnapshot>(INITIAL_SNAPSHOT);
   const { activeSkin, activeSkinId } = useSkin();
   const engineRef = useRef<ChantEngine | null>(null);
 
   useEffect(() => {
     setSoundEnabled(loadSettings().soundEnabled);
+    setAttentionHintCount(readAttentionHintCount(window.localStorage));
     const requested = new URLSearchParams(window.location.search).get('counter');
     try {
       const recent = localStorage.getItem(`${storageNamespace}:selected-counter`);
@@ -191,17 +199,29 @@ export function ChantClient() {
             <div className="chant-caption" aria-live="off">
               {caption && <Caption key={caption.token} data={caption} />}
             </div>
-            {snapshot.attentionActive && (
-              <button
-                type="button"
-                className="attention-dot"
-                style={ATTENTION_SPOTS[snapshot.attentionSpot % ATTENTION_SPOTS.length]}
-                aria-label="点一下继续念诵"
-                onClick={() => engineRef.current?.dismissAttention()}
-              >
-                <span className="attention-lotus"><img src="/lotus.png" width={26} height={26} alt="" draggable={false} /></span>
-              </button>
-            )}
+            {snapshot.attentionActive && (() => {
+              const spot = ATTENTION_SPOTS[snapshot.attentionSpot % ATTENTION_SPOTS.length];
+              const showHint = shouldShowAttentionHint(attentionHintCount);
+              return (
+                <button
+                  type="button"
+                  className="attention-dot"
+                  style={{ top: spot.top, left: spot.left }}
+                  aria-label="点击这里继续"
+                  onClick={() => {
+                    engineRef.current?.dismissAttention();
+                    if (showHint) {
+                      setAttentionHintCount(recordAttentionHintDismissal(window.localStorage));
+                    }
+                  }}
+                >
+                  <span className="attention-lotus"><img src="/lotus.png" width={26} height={26} alt="" draggable={false} /></span>
+                  {showHint && (
+                    <span className="attention-hint" data-align={spot.align}>点击这里继续</span>
+                  )}
+                </button>
+              );
+            })()}
             <WoodenFish
               skinId={activeSkinId}
               onTap={() => {
