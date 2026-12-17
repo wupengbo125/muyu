@@ -159,7 +159,7 @@ describe('ChantEngine', () => {
     engine.dispose();
   });
 
-  it('别走神莲花触发后拦截计数但续命防超时，点掉后恢复', () => {
+  it('别走神莲花触发后持续敲击可续命不超时清零、不加次，停敲超过空闲阈值才清零', () => {
     const clock = new FakeClock();
     const engine = new ChantEngine({
       storage: memoryStorage(),
@@ -170,25 +170,52 @@ describe('ChantEngine', () => {
     engine.configure({
       counterId: 'c1',
       isTime: false,
-      idleSeconds: 60,
+      idleSeconds: 10,
       threshold: 100,
       timeZone: 'Asia/Shanghai',
       attentionEnabled: true,
     });
 
-    expect(engine.tap()).toEqual({ kind: 'tap', taps: 1 });
-    clock.advance(50_000);
+    // 持续每 8 秒敲一次，到 50 秒时触发莲花
+    for (let i = 0; i < 7; i += 1) {
+      expect(engine.tap()).toEqual({ kind: 'tap', taps: i + 1 });
+      if (i < 6) clock.advance(8_000);
+    }
+    clock.advance(2_000); // t = 50s
     engine.tick();
     expect(engine.getSnapshot().attentionActive).toBe(true);
+    expect(engine.getSnapshot().taps).toBe(7);
 
-    // 莲花未点掉时敲木鱼：返回磬音提示且不加次
-    expect(engine.tap()).toEqual({ kind: 'attention-chime', shouldChime: true });
-    expect(engine.getSnapshot().taps).toBe(1);
+    // 闭眼持续每 5 秒敲一次，总计超过 idleSeconds(10s) 达到 25 秒：不加次、不超时清零
+    for (let i = 0; i < 5; i += 1) {
+      clock.advance(5_000);
+      expect(engine.tap()).toEqual({ kind: 'attention-chime', shouldChime: true });
+      engine.tick();
+      expect(engine.getSnapshot().attentionActive).toBe(true);
+      expect(engine.getSnapshot().paused).toBe(false);
+      expect(engine.getSnapshot().taps).toBe(7);
+    }
 
-    // 点掉莲花后恢复正常计数
+    // 睁眼点掉莲花后恢复正常计数，从 7 继续往上加
     engine.dismissAttention();
     expect(engine.getSnapshot().attentionActive).toBe(false);
-    expect(engine.tap()).toEqual({ kind: 'tap', taps: 2 });
+    expect(engine.getSnapshot().taps).toBe(7);
+    expect(engine.tap()).toEqual({ kind: 'tap', taps: 8 });
+
+    // 若触发莲花后真正停敲超过 idleSeconds，仍正常超时清零
+    clock.advance(8_000); engine.tap();
+    clock.advance(8_000); engine.tap();
+    clock.advance(8_000); engine.tap();
+    clock.advance(8_000); engine.tap();
+    clock.advance(8_000); engine.tap();
+    clock.advance(8_000); engine.tap();
+    clock.advance(2_000); engine.tick();
+    expect(engine.getSnapshot().attentionActive).toBe(true);
+    clock.advance(11_000);
+    engine.tick();
+    expect(engine.getSnapshot().paused).toBe(true);
+    expect(engine.getSnapshot().taps).toBe(0);
+    expect(engine.getSnapshot().attentionActive).toBe(false);
     engine.dispose();
   });
 
@@ -243,7 +270,7 @@ describe('ChantEngine', () => {
     engine2.dispose();
   });
 
-  it('时长模式：别走神莲花弹出后冻结计时、不上报分钟，且不点掉时敲木鱼不续命超时', () => {
+  it('时长模式：别走神莲花弹出后冻结计时、不上报分钟，持续敲击保持不超时清零', () => {
     const clock = new FakeClock();
     const sent: PendingChantReport[] = [];
     const engine = new ChantEngine({
@@ -260,32 +287,35 @@ describe('ChantEngine', () => {
     engine.configure({
       counterId: 'c-time',
       isTime: true,
-      idleSeconds: 60,
+      idleSeconds: 10,
       threshold: 60,
       timeZone: 'Asia/Shanghai',
       attentionEnabled: true, // 开启后最小间隔 50 秒触发莲花
     });
 
-    engine.tap();
-    // 第 45 秒再敲一次保持活跃，第 50 秒触发莲花（尚未满 60 秒上报阈值）
-    clock.advance(45_000);
-    engine.tap();
-    clock.advance(5_000);
+    // 持续每 8 秒敲一次，到 50 秒触发莲花（尚未满 60 秒上报阈值）
+    for (let i = 0; i < 7; i += 1) {
+      engine.tap();
+      if (i < 6) clock.advance(8_000);
+    }
+    clock.advance(2_000);
     engine.tick();
     expect(engine.getSnapshot().attentionActive).toBe(true);
     const frozenSeconds = engine.getSnapshot().sessionSeconds;
+    expect(frozenSeconds).toBe(50);
     const sentBefore = sent.length;
 
-    // 莲花未点掉期间经过 30 秒，即使继续敲木鱼也不应增长计时、不应上报新分钟
-    clock.advance(15_000);
-    expect(engine.tap().kind).toBe('attention-chime');
-    engine.tick();
-    clock.advance(15_000);
-    engine.tick();
-    expect(engine.getSnapshot().sessionSeconds).toBe(frozenSeconds);
+    // 莲花未点掉期间闭眼持续每 5 秒敲一次，超过 idleSeconds(10s) 达到 25 秒：不超时清零、不增长计时、不上报新分钟
+    for (let i = 0; i < 5; i += 1) {
+      clock.advance(5_000);
+      expect(engine.tap().kind).toBe('attention-chime');
+      engine.tick();
+      expect(engine.getSnapshot().paused).toBe(false);
+      expect(engine.getSnapshot().sessionSeconds).toBe(frozenSeconds);
+    }
     expect(sent.length).toBe(sentBefore);
 
-    // 点掉莲花后恢复计时，暂停的 30 秒不计入念诵时长
+    // 睁眼点掉莲花后恢复计时，暂停的 25 秒不计入念诵时长
     engine.dismissAttention();
     expect(engine.getSnapshot().attentionActive).toBe(false);
     expect(engine.getSnapshot().sessionSeconds).toBe(frozenSeconds);

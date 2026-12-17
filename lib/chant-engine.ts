@@ -194,14 +194,22 @@ export class ChantEngine {
   tap(): ChantTapOutcome {
     if (!this.config.counterId) return { kind: 'ignored' };
     const now = this.clock.now();
+    const gap = this.lastTapAt === null ? Infinity : now - this.lastTapAt;
 
     if (this.attentionActive) {
-      const shouldChime = now - this.lastChimeAt > CHIME_COOLDOWN_MS;
-      if (shouldChime) this.lastChimeAt = now;
-      return { kind: 'attention-chime', shouldChime };
+      if (gap > this.config.idleSeconds * 1000) {
+        this.resetSession();
+      } else {
+        if (!this.paused && this.startAt !== null) {
+          this.lastTapAt = now;
+          this.armIdleTimer();
+        }
+        const shouldChime = now - this.lastChimeAt > CHIME_COOLDOWN_MS;
+        if (shouldChime) this.lastChimeAt = now;
+        return { kind: 'attention-chime', shouldChime };
+      }
     }
 
-    const gap = this.lastTapAt === null ? Infinity : now - this.lastTapAt;
     if (this.startAt === null || gap > this.config.idleSeconds * 1000) {
       this.startAt = now;
       this.lastTapAt = now;
