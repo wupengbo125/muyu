@@ -319,75 +319,54 @@
 .attention-hint[data-align='center'] { left: 50%; transform: translateX(-50%); }
 .attention-hint[data-align='right'] { right: 0; }
 
-.wheel-picker {
-  position: relative;
-  width: 100%;
-  border-radius: 14px;
-  background: rgb(var(--c-bg) / .85);
-  border: 1px solid var(--c-line);
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.wheel-picker:focus-visible {
-  outline: 2px solid rgb(var(--c-accent));
-  outline-offset: 2px;
-}
-.wheel-picker-track {
-  height: 100%;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.wheel-picker-track::-webkit-scrollbar {
-  display: none;
-}
-.wheel-picker-item {
-  width: 100%;
+.interval-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-line);
+}
+.interval-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgb(var(--c-ink));
+}
+.interval-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--c-line);
+  background: rgb(var(--c-surface));
+  overflow: hidden;
+  transition: border-color 140ms ease;
+}
+.interval-pill:focus-within {
+  border-color: rgb(var(--c-accent));
+}
+.interval-select {
+  appearance: none;
+  -webkit-appearance: none;
   border: 0;
   background: transparent;
-  color: rgb(var(--c-ink));
-  font-size: 18px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  scroll-snap-align: center;
-  transition: opacity 100ms ease, transform 100ms ease, font-weight 100ms ease;
-  cursor: pointer;
-}
-.wheel-picker-item[aria-selected='true'] {
+  padding: 7px 30px 7px 14px;
+  font-size: 14px;
   font-weight: 600;
-  color: rgb(var(--c-accent));
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--c-ink));
+  cursor: pointer;
+  min-height: 36px;
 }
-.wheel-picker-band {
+.interval-select:focus {
+  outline: none;
+}
+.interval-pill-icon {
   position: absolute;
-  left: 10px;
   right: 10px;
-  border-radius: 10px;
-  background: rgb(var(--c-accent-soft) / .55);
-  border: 1px solid rgb(var(--c-accent) / .22);
   pointer-events: none;
-  z-index: 0;
-}
-.wheel-picker-mask {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 36%;
-  pointer-events: none;
-  z-index: 2;
-}
-.wheel-picker-mask-top {
-  top: 0;
-  background: linear-gradient(to bottom, rgb(var(--c-bg) / .96), rgb(var(--c-bg) / 0));
-}
-.wheel-picker-mask-bottom {
-  bottom: 0;
-  background: linear-gradient(to top, rgb(var(--c-bg) / .96), rgb(var(--c-bg) / 0));
+  color: rgb(var(--c-muted));
 }
 
 @keyframes attention-breath {
@@ -417,7 +396,13 @@
   padding: 10px 0 calc(env(safe-area-inset-bottom) + 18px);
   box-shadow: 0 -20px 44px -18px rgb(var(--c-scrim) / .38);
   overscroll-behavior: contain;
+  touch-action: pan-y;
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1);
   animation: sheetUp 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.settings-sheet[data-dragging='true'] {
+  transition: none;
+  animation: none;
 }
 .settings-sheet-grab {
   width: 38px;
@@ -426,37 +411,16 @@
   background: var(--c-line);
   margin: 0 auto 10px;
 }
-.settings-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 20px 12px;
-  border-bottom: 1px solid var(--c-line);
+.settings-sheet-handle {
+  padding: 2px 0 6px;
+  touch-action: none;
+  cursor: grab;
 }
-.settings-sheet-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  color: rgb(var(--c-ink));
-}
-.settings-sheet-done {
-  min-width: 44px;
-  min-height: 36px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: rgb(var(--c-accent));
-  font-size: 15px;
-  font-weight: 600;
+.settings-sheet-handle:active {
+  cursor: grabbing;
 }
 .settings-sheet-body {
   padding: 16px 20px 4px;
-}
-.settings-sheet-label {
-  margin: 16px 2px 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: rgb(var(--c-muted));
 }
 @keyframes sheetUp {
   from { transform: translate(-50%, 100%); }
@@ -497,7 +461,7 @@
 .settings-confirm-danger {
   background: rgb(var(--c-danger));
   border: 0;
-  color: #fff;
+  color: rgb(var(--c-bg));
 }
 .settings-confirm-cancel {
   background: rgb(var(--c-surface));
