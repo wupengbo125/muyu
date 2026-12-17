@@ -49,6 +49,7 @@ const RETRY_DELAY_MS = 1500;
 const CHIME_COOLDOWN_MS = 350;
 const ATTENTION_SPOT_COUNT = 8;
 const MAX_TAP_BATCH_SECONDS = 86400;
+const TIME_MODE_TAP_UNIT = 10;
 
 const DEFAULT_CLOCK: ChantClock = {
   now: () => Date.now(),
@@ -413,9 +414,10 @@ export class ChantEngine {
       const whole = Math.floor(elapsedSeconds / 60);
       if (whole > this.reported) {
         const batch = whole - this.reported;
-        const batchTaps = this.taps - this.tapsReported;
+        const rawTaps = this.taps - this.tapsReported;
+        const batchTaps = Math.floor(rawTaps / TIME_MODE_TAP_UNIT) * TIME_MODE_TAP_UNIT;
         this.reported = whole;
-        this.tapsReported = this.taps;
+        this.tapsReported += batchTaps;
         this.enqueue(counterId, 'minutes', batch, undefined, batchTaps, now);
       }
     }

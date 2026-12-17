@@ -155,7 +155,7 @@ describe('ChantEngine', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].path).toBe('minutes');
     expect(sent[0].amount).toBe(2);
-    expect(sent[0].taps).toBe(4);
+    expect(sent[0].taps).toBe(0);
     engine.dispose();
   });
 
@@ -319,6 +319,54 @@ describe('ChantEngine', () => {
     engine.dismissAttention();
     expect(engine.getSnapshot().attentionActive).toBe(false);
     expect(engine.getSnapshot().sessionSeconds).toBe(frozenSeconds);
+    engine.dispose();
+  });
+
+  it('时长模式上报的声数按 10 向下取整（79 声算 70，零头留待后续凑整）', async () => {
+    const clock = new FakeClock();
+    const sent: PendingChantReport[] = [];
+    const engine = new ChantEngine({
+      storage: memoryStorage(),
+      clock,
+      transport: {
+        sendReport: async (r) => {
+          sent.push(r);
+          return 'ok';
+        },
+      },
+    });
+    engine.configure({
+      counterId: 'c-time-round10',
+      isTime: true,
+      idleSeconds: 60,
+      threshold: 60,
+      timeZone: 'Asia/Shanghai',
+      attentionEnabled: false,
+    });
+
+    // 第一分钟敲 79 下 -> 上报 70 声（余 9 声不入账）
+    for (let i = 0; i < 79; i += 1) {
+      engine.tap();
+      if (i < 78) clock.advance(750);
+    }
+    clock.advance(2_000); // 满 60 秒
+    engine.tick();
+    await engine.flush();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].path).toBe('minutes');
+    expect(sent[0].amount).toBe(1);
+    expect(sent[0].taps).toBe(70);
+
+    // 第二分钟再敲 5 下（累计余 9 + 5 = 14）-> 上报 10 声，绝不出现非 10 的零头
+    for (let i = 0; i < 5; i += 1) {
+      clock.advance(10_000);
+      engine.tap();
+    }
+    clock.advance(10_000); // 满 120 秒
+    engine.tick();
+    await engine.flush();
+    expect(sent).toHaveLength(2);
+    expect(sent[1].taps).toBe(10);
     engine.dispose();
   });
 });
