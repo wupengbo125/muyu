@@ -27,7 +27,7 @@ export interface ChantConfig {
   idleSeconds: number;
   threshold: number;
   timeZone: string;
-  attentionLevel: number;
+  attentionEnabled: boolean;
 }
 
 export interface ChantSnapshot {
@@ -82,7 +82,7 @@ export class ChantEngine {
     idleSeconds: 10,
     threshold: 100,
     timeZone: 'Asia/Shanghai',
-    attentionLevel: 0,
+    attentionEnabled: false,
   };
 
   private startAt: number | null = null;
@@ -169,13 +169,13 @@ export class ChantEngine {
       prev.isTime !== next.isTime ||
       prev.idleSeconds !== next.idleSeconds ||
       prev.threshold !== next.threshold;
-    const attentionChanged = prev.attentionLevel !== next.attentionLevel;
+    const attentionChanged = prev.attentionEnabled !== next.attentionEnabled;
     this.config = { ...next };
 
     if (sessionChanged) {
       this.resetSession();
     } else if (attentionChanged) {
-      if (!next.attentionLevel) {
+      if (!next.attentionEnabled) {
         this.nextAttentionAt = null;
         if (this.attentionActive && this.attentionPausedAt !== null) {
           const pausedMs = Math.max(0, this.clock.now() - this.attentionPausedAt);
@@ -231,7 +231,7 @@ export class ChantEngine {
       return;
     }
 
-    if (this.config.attentionLevel > 0 && !this.attentionActive) {
+    if (this.config.attentionEnabled && !this.attentionActive) {
       if (this.nextAttentionAt === null) {
         this.scheduleNextAttention();
       } else if (now >= this.nextAttentionAt) {
@@ -375,11 +375,11 @@ export class ChantEngine {
   }
 
   private scheduleNextAttention(): void {
-    if (!this.config.attentionLevel) {
+    if (!this.config.attentionEnabled) {
       this.nextAttentionAt = null;
       return;
     }
-    const delay = attentionDelay(this.config.attentionLevel, this.random);
+    const delay = attentionDelay(this.config.attentionEnabled, this.random);
     this.nextAttentionAt = delay === null ? null : this.clock.now() + delay;
   }
 

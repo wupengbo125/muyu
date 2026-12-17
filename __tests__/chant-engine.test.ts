@@ -67,7 +67,7 @@ describe('ChantEngine', () => {
       idleSeconds: 10,
       threshold: 3,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 0,
+      attentionEnabled: false,
     });
 
     expect(engine.tap()).toEqual({ kind: 'tap', taps: 1 });
@@ -107,7 +107,7 @@ describe('ChantEngine', () => {
       idleSeconds: 5,
       threshold: 10,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 0,
+      attentionEnabled: false,
     });
 
     engine.tap();
@@ -135,7 +135,7 @@ describe('ChantEngine', () => {
       idleSeconds: 60,
       threshold: 120,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 0,
+      attentionEnabled: false,
     });
 
     engine.tap();
@@ -164,7 +164,7 @@ describe('ChantEngine', () => {
     const engine = new ChantEngine({
       storage: memoryStorage(),
       clock,
-      random: () => 0, // min delay = 0.8 * 60_000 = 48_000ms
+      random: () => 0, // min delay = 50_000ms
       transport: { sendReport: async () => 'ok' },
     });
     engine.configure({
@@ -173,11 +173,11 @@ describe('ChantEngine', () => {
       idleSeconds: 60,
       threshold: 100,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 1,
+      attentionEnabled: true,
     });
 
     expect(engine.tap()).toEqual({ kind: 'tap', taps: 1 });
-    clock.advance(48_000);
+    clock.advance(50_000);
     engine.tick();
     expect(engine.getSnapshot().attentionActive).toBe(true);
 
@@ -215,7 +215,7 @@ describe('ChantEngine', () => {
       idleSeconds: 10,
       threshold: 1,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 0,
+      attentionEnabled: false,
     });
 
     engine1.tap();
@@ -263,14 +263,14 @@ describe('ChantEngine', () => {
       idleSeconds: 60,
       threshold: 60,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 1, // 1 分钟档位 × 0.8 = 48 秒触发莲花
+      attentionEnabled: true, // 开启后最小间隔 50 秒触发莲花
     });
 
     engine.tap();
-    // 第 45 秒再敲一次保持活跃，第 48 秒触发莲花（尚未满 60 秒上报阈值）
+    // 第 45 秒再敲一次保持活跃，第 50 秒触发莲花（尚未满 60 秒上报阈值）
     clock.advance(45_000);
     engine.tap();
-    clock.advance(3_000);
+    clock.advance(5_000);
     engine.tick();
     expect(engine.getSnapshot().attentionActive).toBe(true);
     const frozenSeconds = engine.getSnapshot().sessionSeconds;

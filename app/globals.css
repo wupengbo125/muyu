@@ -224,6 +224,11 @@
   .mine-row-value { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: rgb(var(--c-muted)); max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mine-row-chevron { color: rgb(var(--c-muted)); flex-shrink: 0; transition: transform 180ms ease; }
   .mine-row-chevron[data-open='true'] { transform: rotate(180deg); }
+  .mine-row-sub { display: block; margin-top: 2px; font-size: 12px; color: rgb(var(--c-muted)); }
+  .mine-switch { position: relative; width: 44px; height: 26px; border-radius: 999px; background: rgb(var(--c-muted) / .35); transition: background 180ms ease; flex-shrink: 0; }
+  .mine-switch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: rgb(var(--c-bg)); box-shadow: 0 1px 2px rgb(var(--c-scrim) / .24); transition: transform 180ms ease; }
+  .mine-switch[data-checked='true'] { background: rgb(var(--c-accent)); }
+  .mine-switch[data-checked='true'] i { transform: translateX(18px); }
   .mine-panel { padding: 4px 16px 16px; animation: arrive 180ms ease-out; }
   .mine-panel .segmented, .mine-panel .field { background: rgb(var(--c-bg) / .85); }
   .mine-panel .palette-option { background: rgb(var(--c-bg) / .65); }

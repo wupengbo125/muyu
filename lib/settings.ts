@@ -7,7 +7,7 @@ export const CAPTION_MIN_MS = 200;
 export const CAPTION_MAX_MS = 10000;
 export const CAPTION_DEFAULT_MS = 1200;
 export const DEFAULT_TIMEZONE = 'Asia/Shanghai';
-export const ATTENTION_DEFAULT_LEVEL = 1;
+export const ATTENTION_DEFAULT_ENABLED = true;
 
 export interface Settings {
   captionMs: number;
@@ -15,8 +15,8 @@ export interface Settings {
   soundEnabled: boolean; // 全局总开关：false 时任何计数器都不响（一键全关）
   /** 木鱼音色：不同木材与大小的真实木鱼声。 */
   soundVoice: FishSoundId;
-  /** 别走神：0=关，1/2/3=约 N 分钟的 80%–120% 随机出现一次提醒。 */
-  attentionLevel: number;
+  /** 别走神提醒开关：开启后每隔 50–100 秒随机出现一朵小莲花。 */
+  attentionEnabled: boolean;
 }
 
 const SETTINGS_KEY = `${storageNamespace}:settings`;
@@ -26,18 +26,13 @@ export function clampCaptionMs(value: number): number {
   return Math.min(CAPTION_MAX_MS, Math.max(CAPTION_MIN_MS, Math.round(value)));
 }
 
-export function clampAttentionLevel(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(600, Math.max(0, Math.round(value)));
-}
-
 export function defaultSettings(): Settings {
   return {
     captionMs: CAPTION_DEFAULT_MS,
     timeZone: DEFAULT_TIMEZONE,
     soundEnabled: true,
     soundVoice: DEFAULT_FISH_SOUND,
-    attentionLevel: ATTENTION_DEFAULT_LEVEL,
+    attentionEnabled: ATTENTION_DEFAULT_ENABLED,
   };
 }
 
@@ -46,15 +41,21 @@ export function loadSettings(): Settings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
     if (!raw) return defaultSettings();
-    const parsed = JSON.parse(raw) as Partial<Settings>;
+    const parsed = JSON.parse(raw) as Partial<Settings> & { attentionLevel?: unknown };
+    let attentionEnabled = ATTENTION_DEFAULT_ENABLED;
+    if (typeof parsed.attentionEnabled === 'boolean') {
+      attentionEnabled = parsed.attentionEnabled;
+    } else if (parsed.attentionLevel !== undefined) {
+      const legacy = Number(parsed.attentionLevel);
+      attentionEnabled = Number.isFinite(legacy) && legacy > 0;
+    }
     return {
       captionMs: clampCaptionMs(Number(parsed.captionMs)),
       timeZone: typeof parsed.timeZone === 'string' && parsed.timeZone ? parsed.timeZone : DEFAULT_TIMEZONE,
       // 老数据缺字段时默认开；仅显式 false 才关。
       soundEnabled: parsed.soundEnabled !== false,
       soundVoice: resolveFishSound(parsed.soundVoice),
-      // 新账号或老数据缺字段时默认开启约 1 分钟提醒；用户手动关成 0 时保持关闭。
-      attentionLevel: parsed.attentionLevel === undefined ? ATTENTION_DEFAULT_LEVEL : clampAttentionLevel(Number(parsed.attentionLevel)),
+      attentionEnabled,
     };
   } catch {
     return defaultSettings();

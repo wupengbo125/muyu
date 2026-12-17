@@ -7,7 +7,6 @@ import { playWoodFish, preloadWoodFishSound } from '@/lib/sound';
 import {
   CAPTION_MAX_MS,
   CAPTION_MIN_MS,
-  clampAttentionLevel,
   clampCaptionMs,
   defaultSettings,
   loadSettings,
@@ -15,7 +14,7 @@ import {
   type Settings,
 } from '@/lib/settings';
 
-export type PrefKey = 'sound' | 'caption' | 'attention' | 'timezone';
+export type PrefKey = 'sound' | 'caption' | 'timezone';
 
 export function ChantPreferencesSection({
   openKey,
@@ -25,7 +24,6 @@ export function ChantPreferencesSection({
   onToggle: (key: PrefKey) => void;
 }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings());
-  const [attentionInput, setAttentionInput] = useState(String(defaultSettings().attentionLevel));
   const [timeZoneInput, setTimeZoneInput] = useState('Asia/Shanghai');
   const [error, setError] = useState('');
   const [timeZoneSaved, setTimeZoneSaved] = useState(false);
@@ -33,7 +31,6 @@ export function ChantPreferencesSection({
   useEffect(() => {
     const loaded = loadSettings();
     setSettings(loaded);
-    setAttentionInput(String(loaded.attentionLevel));
     setTimeZoneInput(loaded.timeZone);
   }, []);
 
@@ -42,7 +39,7 @@ export function ChantPreferencesSection({
       ...settings,
       ...next,
       captionMs: clampCaptionMs(next.captionMs ?? settings.captionMs),
-      attentionLevel: clampAttentionLevel(next.attentionLevel ?? settings.attentionLevel),
+      attentionEnabled: next.attentionEnabled ?? settings.attentionEnabled,
       soundVoice: resolveFishSound(next.soundVoice ?? settings.soundVoice),
     };
     setSettings(merged);
@@ -53,16 +50,6 @@ export function ChantPreferencesSection({
   const selectSound = (voice: FishSoundId) => {
     patch({ soundVoice: voice });
     playWoodFish(voice);
-  };
-
-  const commitAttention = () => {
-    if (attentionInput.trim() === '') {
-      setAttentionInput(String(settings.attentionLevel));
-      return;
-    }
-    const parsed = Number(attentionInput);
-    const merged = patch({ attentionLevel: Number.isFinite(parsed) ? parsed : settings.attentionLevel });
-    setAttentionInput(String(merged.attentionLevel));
   };
 
   const saveTimeZone = () => {
@@ -146,41 +133,22 @@ export function ChantPreferencesSection({
       </div>
 
       <div className="mine-item">
-        <button type="button" className="mine-row" aria-expanded={openKey === 'attention'} onClick={() => onToggle('attention')}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.attentionEnabled}
+          className="mine-row"
+          onClick={() => patch({ attentionEnabled: !settings.attentionEnabled })}
+        >
           <Bell size={18} className="mine-row-icon" />
-          <span className="mine-row-title">别走神提醒</span>
-          <span className="mine-row-value tabular-nums">
-            {settings.attentionLevel === 0 ? '已关闭' : `约 ${settings.attentionLevel} 分钟`}
+          <span className="mine-row-title">
+            <span>别走神提醒</span>
+            <span className="mine-row-sub">50–100 秒随机出现小莲花</span>
           </span>
-          <ChevronDown size={17} className="mine-row-chevron" data-open={openKey === 'attention'} />
+          <span className="mine-switch" data-checked={settings.attentionEnabled} aria-hidden="true">
+            <i />
+          </span>
         </button>
-        {openKey === 'attention' && (
-          <div className="mine-panel">
-            <label className="field-label" htmlFor="attention-level">提醒间隔（分钟，填 0 关闭）</label>
-            <input
-              id="attention-level"
-              className="field"
-              type="number"
-              min={0}
-              max={600}
-              step={1}
-              inputMode="numeric"
-              value={attentionInput}
-              onChange={(event) => {
-                const raw = event.target.value;
-                setAttentionInput(raw);
-                if (raw.trim() !== '') {
-                  const parsed = Number(raw);
-                  if (Number.isFinite(parsed)) patch({ attentionLevel: parsed });
-                }
-              }}
-              onBlur={commitAttention}
-            />
-            <p className="mt-2 text-xs text-muted">
-              每隔大约 N 分钟的 80%–120% 随机出现一朵小莲花，点掉才继续，没点掉时不计时、不计数。
-            </p>
-          </div>
-        )}
       </div>
 
       <div className="mine-item">

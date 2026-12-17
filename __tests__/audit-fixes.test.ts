@@ -243,7 +243,7 @@ describe('审计修复回归测试', () => {
       idleSeconds: 60,
       threshold: 2,
       timeZone: 'Asia/Shanghai',
-      attentionLevel: 0,
+      attentionEnabled: false,
     });
 
     engine.tap();

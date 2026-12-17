@@ -132,9 +132,9 @@ export function ChantClient() {
       idleSeconds,
       threshold,
       timeZone: currentSettings.timeZone,
-      attentionLevel: currentSettings.attentionLevel,
+      attentionEnabled: currentSettings.attentionEnabled,
     });
-  }, [selected?.id, isTime, idleSeconds, threshold, currentSettings.timeZone, currentSettings.attentionLevel]);
+  }, [selected?.id, isTime, idleSeconds, threshold, currentSettings.timeZone, currentSettings.attentionEnabled]);
 
   const pendingExtra = engineRef.current?.pendingFor(selected?.id) ?? 0;
   const shownToday = (state?.today ?? 0) + pendingExtra;
