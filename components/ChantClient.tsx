@@ -208,7 +208,7 @@ export function ChantClient() {
                 const outcome = engineRef.current?.tap();
                 if (!outcome || outcome.kind === 'ignored') return;
                 if (outcome.kind === 'attention-chime') {
-                  if (soundEnabled && outcome.shouldChime) playAttentionChime();
+                  if (outcome.shouldChime) playAttentionChime();
                   return;
                 }
                 feedbackTap(selected, outcome.taps);
