@@ -8,7 +8,7 @@ import { storageNamespace } from '@/lib/brand';
 import { hasSkinStageEffect, skinTierKey } from '@/lib/fish-skins';
 import { useSkin } from './SkinContext';
 import { refreshJourneyStats } from '@/lib/journey-sync';
-import { AUTO_TAP_INTERVAL_MS, loadSettings, saveSettings } from '@/lib/settings';
+import { AUTO_TAP_DEFAULT_SECONDS, loadSettings, saveSettings } from '@/lib/settings';
 import {
   ATTENTION_HINT_LIMIT,
   readAttentionHintCount,
@@ -67,6 +67,7 @@ export function ChantClient() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [autoTapEnabled, setAutoTapEnabled] = useState(false);
+  const [autoTapSeconds, setAutoTapSeconds] = useState(AUTO_TAP_DEFAULT_SECONDS);
   const [autoTapRunning, setAutoTapRunning] = useState(false);
   const [autoPulseToken, setAutoPulseToken] = useState(0);
   const [attentionHintCount, setAttentionHintCount] = useState(ATTENTION_HINT_LIMIT);
@@ -78,6 +79,7 @@ export function ChantClient() {
     const loaded = loadSettings();
     setSoundEnabled(loaded.soundEnabled);
     setAutoTapEnabled(loaded.autoTapEnabled);
+    setAutoTapSeconds(loaded.autoTapSeconds);
     setAttentionHintCount(readAttentionHintCount(window.localStorage));
     const requested = new URLSearchParams(window.location.search).get('counter');
     try {
@@ -182,15 +184,15 @@ export function ChantClient() {
     setAutoTapRunning(false);
   }, [selected?.id, autoTapEnabled]);
 
-  // 自动敲击主循环：每 2 秒自动敲一次并触发木鱼涟漪动画
+  // 自动敲击主循环：按设置间隔（2–10 秒）自动敲击并触发木鱼涟漪动画
   useEffect(() => {
     if (!autoTapEnabled || !autoTapRunning || !selected) return;
     const id = window.setInterval(() => {
       performTapRef.current();
       setAutoPulseToken((n) => n + 1);
-    }, AUTO_TAP_INTERVAL_MS);
+    }, autoTapSeconds * 1000);
     return () => window.clearInterval(id);
-  }, [autoTapEnabled, autoTapRunning, selected]);
+  }, [autoTapEnabled, autoTapRunning, autoTapSeconds, selected]);
 
   // 自动敲击运行期间尝试申请 Screen Wake Lock，支持该 API 的手机浏览器可保持常亮
   useEffect(() => {
@@ -330,7 +332,7 @@ export function ChantClient() {
           )}
           {autoTapEnabled && (
             <p className="chant-auto-status" role="status" aria-live="polite">
-              {autoTapRunning ? '自动敲击中 · 轻点木鱼停止' : '自动敲击已开 · 轻点木鱼开始'}
+              {autoTapRunning ? `自动敲击中（每 ${autoTapSeconds} 秒） · 轻点木鱼停止` : `自动敲击已开（每 ${autoTapSeconds} 秒） · 轻点木鱼开始`}
             </p>
           )}
         </div>

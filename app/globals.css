@@ -318,6 +318,78 @@
 .attention-hint[data-align='center'] { left: 50%; transform: translateX(-50%); }
 .attention-hint[data-align='right'] { right: 0; }
 .chant-auto-status { margin-top: 8px; font-size: 12.5px; color: rgb(var(--c-muted)); text-align: center; }
+
+.wheel-picker {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  background: rgb(var(--c-bg) / .85);
+  border: 1px solid var(--c-line);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wheel-picker:focus-visible {
+  outline: 2px solid rgb(var(--c-accent));
+  outline-offset: 2px;
+}
+.wheel-picker-track {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.wheel-picker-track::-webkit-scrollbar {
+  display: none;
+}
+.wheel-picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--c-ink));
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: center;
+  transition: opacity 100ms ease, transform 100ms ease, font-weight 100ms ease;
+  cursor: pointer;
+}
+.wheel-picker-item[aria-selected='true'] {
+  font-weight: 600;
+  color: rgb(var(--c-accent));
+}
+.wheel-picker-band {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  border-radius: 10px;
+  background: rgb(var(--c-accent-soft) / .55);
+  border: 1px solid rgb(var(--c-accent) / .22);
+  pointer-events: none;
+  z-index: 0;
+}
+.wheel-picker-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36%;
+  pointer-events: none;
+  z-index: 2;
+}
+.wheel-picker-mask-top {
+  top: 0;
+  background: linear-gradient(to bottom, rgb(var(--c-bg) / .96), rgb(var(--c-bg) / 0));
+}
+.wheel-picker-mask-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, rgb(var(--c-bg) / .96), rgb(var(--c-bg) / 0));
+}
+
 @keyframes attention-breath {
   0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-accent) / .38); opacity: .85; }
   50% { box-shadow: 0 0 0 12px rgb(var(--c-accent) / 0); opacity: 1; }

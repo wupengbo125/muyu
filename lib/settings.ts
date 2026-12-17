@@ -13,7 +13,10 @@ export const CAPTION_MAX_MS = 10000;
 export const CAPTION_DEFAULT_MS = 1200;
 export const DEFAULT_TIMEZONE = 'Asia/Shanghai';
 export const ATTENTION_DEFAULT_ENABLED = true;
-export const AUTO_TAP_INTERVAL_MS = 2000;
+export const AUTO_TAP_MIN_SECONDS = 2;
+export const AUTO_TAP_MAX_SECONDS = 10;
+export const AUTO_TAP_DEFAULT_SECONDS = 2;
+export const AUTO_TAP_INTERVAL_MS = AUTO_TAP_DEFAULT_SECONDS * 1000;
 
 export interface Settings {
   captionMs: number;
@@ -25,8 +28,10 @@ export interface Settings {
   attentionEnabled: boolean;
   /** 别走神提醒音效（临时多选，定版后可精简）。 */
   attentionSound: AttentionSoundId;
-  /** 自动敲击模式：开启后首页轻点木鱼启动每 2 秒自动敲击，再点停止。 */
+  /** 自动敲击模式：开启后首页轻点木鱼启动自动敲击，再点停止。 */
   autoTapEnabled: boolean;
+  /** 自动敲击间隔（秒）：2–10 整数。 */
+  autoTapSeconds: number;
 }
 
 const SETTINGS_KEY = `${storageNamespace}:settings`;
@@ -34,6 +39,11 @@ const SETTINGS_KEY = `${storageNamespace}:settings`;
 export function clampCaptionMs(value: number): number {
   if (!Number.isFinite(value)) return CAPTION_DEFAULT_MS;
   return Math.min(CAPTION_MAX_MS, Math.max(CAPTION_MIN_MS, Math.round(value)));
+}
+
+export function clampAutoTapSeconds(value: number): number {
+  if (!Number.isFinite(value)) return AUTO_TAP_DEFAULT_SECONDS;
+  return Math.min(AUTO_TAP_MAX_SECONDS, Math.max(AUTO_TAP_MIN_SECONDS, Math.round(value)));
 }
 
 export function defaultSettings(): Settings {
@@ -45,6 +55,7 @@ export function defaultSettings(): Settings {
     attentionEnabled: ATTENTION_DEFAULT_ENABLED,
     attentionSound: DEFAULT_ATTENTION_SOUND,
     autoTapEnabled: false,
+    autoTapSeconds: AUTO_TAP_DEFAULT_SECONDS,
   };
 }
 
@@ -70,6 +81,7 @@ export function loadSettings(): Settings {
       attentionEnabled,
       attentionSound: resolveAttentionSound(parsed.attentionSound),
       autoTapEnabled: parsed.autoTapEnabled === true,
+      autoTapSeconds: clampAutoTapSeconds(Number(parsed.autoTapSeconds)),
     };
   } catch {
     return defaultSettings();

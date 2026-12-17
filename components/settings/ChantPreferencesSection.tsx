@@ -16,14 +16,23 @@ import {
   preloadWoodFishSound,
 } from '@/lib/sound';
 import {
+  AUTO_TAP_MAX_SECONDS,
+  AUTO_TAP_MIN_SECONDS,
   CAPTION_MAX_MS,
   CAPTION_MIN_MS,
+  clampAutoTapSeconds,
   clampCaptionMs,
   defaultSettings,
   loadSettings,
   saveSettings,
   type Settings,
 } from '@/lib/settings';
+import { WheelPicker } from './WheelPicker';
+
+const AUTO_TAP_OPTIONS = Array.from(
+  { length: AUTO_TAP_MAX_SECONDS - AUTO_TAP_MIN_SECONDS + 1 },
+  (_, i) => AUTO_TAP_MIN_SECONDS + i,
+);
 
 export type PrefKey = 'sound' | 'caption' | 'attentionSound' | 'timezone';
 
@@ -54,6 +63,7 @@ export function ChantPreferencesSection({
       soundVoice: resolveFishSound(next.soundVoice ?? settings.soundVoice),
       attentionSound: resolveAttentionSound(next.attentionSound ?? settings.attentionSound),
       autoTapEnabled: next.autoTapEnabled ?? settings.autoTapEnabled,
+      autoTapSeconds: clampAutoTapSeconds(next.autoTapSeconds ?? settings.autoTapSeconds),
     };
     setSettings(merged);
     saveSettings(merged);
@@ -162,12 +172,23 @@ export function ChantPreferencesSection({
           <Repeat size={18} className="mine-row-icon" />
           <span className="mine-row-title">
             <span>自动敲击</span>
-            <span className="mine-row-sub">每 2 秒自动敲一次，首页点木鱼启停</span>
+            <span className="mine-row-sub">每 {settings.autoTapSeconds} 秒自动敲一次，首页点木鱼启停</span>
           </span>
           <span className="mine-switch" data-checked={settings.autoTapEnabled} aria-hidden="true">
             <i />
           </span>
         </button>
+        {settings.autoTapEnabled && (
+          <div className="mine-panel">
+            <WheelPicker
+              values={AUTO_TAP_OPTIONS}
+              value={settings.autoTapSeconds}
+              onChange={(autoTapSeconds) => patch({ autoTapSeconds })}
+              formatLabel={(s) => `${s} 秒`}
+              ariaLabel="自动敲击间隔（2 到 10 秒）"
+            />
+          </div>
+        )}
       </div>
 
       <div className="mine-item">
