@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyServerSnapshot, applyServerTotals, createState, newEventId, stateFromCounter, tap } from '@/lib/counter-store';
+import { applyServerSnapshot, createState, newEventId, stateFromCounter, tap } from '@/lib/counter-store';
 
 function idMaker() {
   let n = 0;
@@ -84,37 +84,5 @@ describe('v6 · 点一次即上报一次', () => {
     const r = tap(state, '2026-01-02', make);
     expect(r.state).toEqual({ total: 4, today: 1, today_date: '2026-01-02' });
     expect(r.request.date).toBe('2026-01-02');
-  });
-});
-
-describe('applyServerTotals · 服务端响应校正', () => {
-  it('用服务端值校正显示', () => {
-    const s = { total: 1, today: 1, today_date: '2026-01-01' };
-    expect(applyServerTotals(s, { total: 3, today: 3, today_date: '2026-01-01' })).toEqual({
-      total: 3,
-      today: 3,
-      today_date: '2026-01-01',
-    });
-  });
-
-  it('并发响应乱序：旧响应不把显示拉回倒退', () => {
-    const afterB = { total: 12, today: 12, today_date: '2026-01-01' };
-    const lateA = applyServerTotals(afterB, { total: 11, today: 11, today_date: '2026-01-01' });
-    expect(lateA.total).toBe(12);
-    expect(lateA.today).toBe(12);
-  });
-
-  it('跨零点响应：当日按服务端归零后值、总数不倒退', () => {
-    const s = { total: 20, today: 8, today_date: '2026-01-01' };
-    expect(applyServerTotals(s, { total: 21, today: 1, today_date: '2026-01-02' })).toEqual({
-      total: 21,
-      today: 1,
-      today_date: '2026-01-02',
-    });
-  });
-
-  it('旧日期响应不会把今天的显示改回昨天', () => {
-    const state = { total: 21, today: 1, today_date: '2026-01-02' };
-    expect(applyServerTotals(state, { total: 20, today: 8, today_date: '2026-01-01' })).toEqual(state);
   });
 });

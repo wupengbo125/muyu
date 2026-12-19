@@ -13,53 +13,40 @@ import {
   verifySession,
 } from './auth';
 
-/**
- * 读取密码：生产从 Cloudflare secret（env binding）读，本地 next dev / next start / 测试回退 process.env。
- * 两处都缺失则抛错 —— fail-closed，绝不返回空串派生出确定弱密钥（否则可伪造 session 绕过登录）。
- * middleware 跑在 Edge，getCloudflareContext() 可能抛异常，异常同样走本地回退，仍缺失则抛错。
- */
-export function getPassword(): string {
-  let cfPassword: string | undefined;
+function readEnvSecret(name: string): string | undefined {
   try {
-    const env = getCloudflareContext().env as unknown as { common_password?: string } | undefined;
-    cfPassword = env?.common_password;
+    const env = getCloudflareContext().env as Record<string, string | undefined>;
+    if (env?.[name]) return env[name];
   } catch {
     // 不在 Cloudflare 运行时 / Edge 上下文异常：回退本地环境变量
   }
-  const password = cfPassword || process.env.common_password;
+  return process.env[name];
+}
+
+/**
+ * 读取密码：生产从 Cloudflare secret 读，本地 / 测试回退 process.env。
+ * 两处都缺失则抛错 —— fail-closed，绝不返回空串派生弱密钥。
+ */
+export function getPassword(): string {
+  const password = readEnvSecret('common_password');
   if (!password) {
     throw new Error('common_password 未配置：请在 Cloudflare Worker secret 或本地环境变量中设置');
   }
   return password;
 }
 
-/**
- * 校验 token 是否有效。密码缺失 / CF 上下文异常 / 任一错误一律返回 false（视为未登录），
- * 绝不放行，也绝不用空密钥去验证。供 middleware、页面守卫、所有数据 API 共用。
- */
-export async function verifyToken(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
-  try {
-    return (await verifySession(token, await deriveSecret(getPassword()))) !== null;
-  } catch {
-    return false;
-  }
-}
-
 /** 读取账号名：同样只从 Cloudflare secret / 本地环境变量来，代码里不写死。 */
 export function getUsername(): string {
-  let cfUsername: string | undefined;
-  try {
-    const env = getCloudflareContext().env as unknown as { common_username?: string } | undefined;
-    cfUsername = env?.common_username;
-  } catch {
-    // 不在 Cloudflare 运行时：回退本地环境变量
-  }
-  const username = cfUsername || process.env.common_username;
+  const username = readEnvSecret('common_username');
   if (!username) {
     throw new Error('common_username 未配置：请在 Cloudflare Worker secret 或本地环境变量中设置');
   }
   return username;
+}
+
+/** 校验 token 是否有效。密码缺失 / CF 上下文异常 / 任一错误一律返回 false（视为未登录）。 */
+export async function verifyToken(token: string | undefined): Promise<boolean> {
+  return (await sessionOwner(token)) !== null;
 }
 
 /** 请求是否携带有效 session。 */
@@ -86,7 +73,6 @@ export function clearSessionCookie(res: NextResponse): void {
   res.cookies.set(SESSION_COOKIE, '', { path: '/', maxAge: 0 });
 }
 
-
 export interface LoginAccount {
   username: string;
   password: string;
@@ -98,14 +84,6 @@ export async function ownerFor(username: string): Promise<string> {
   if (username === getUsername()) return OWNER_ID;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`muyu-account:${username}`));
   return `guest-${Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16)}`;
-}
-
-function readEnvSecret(name: string): string | undefined {
-  try {
-    const env = getCloudflareContext().env as Record<string, string | undefined>;
-    if (env?.[name]) return env[name];
-  } catch {}
-  return process.env[name];
 }
 
 /** 全部可登录账号：主账号 + Cloudflare secret 里的第二账号（本地走同名环境变量）。 */

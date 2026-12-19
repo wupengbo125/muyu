@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import { readSchemaSql, sqliteD1 } from '@/lib/local';
-import { journeyRank } from '@/lib/journey-rank';
 import {
-  JOURNEY_CYCLE_SECONDS,
   JOURNEY_HOURS,
   JOURNEY_LEVELS,
   JOURNEY_TARGETS,
@@ -11,45 +9,42 @@ import {
   hm,
   journeyState,
   levelAtTotalCleared,
-  practiceSeconds,
 } from '@/lib/journey';
 import { journeyStats } from '@/lib/journey-stats';
 import { dateKey } from '@/lib/time';
 
 describe('journey levels', () => {
-  it('has 40 levels totalling 437 hours with monotonic targets', () => {
+  it('has 40 levels totalling 365 hours with monotonic targets', () => {
     expect(JOURNEY_LEVELS).toHaveLength(40);
-    expect(JOURNEY_HOURS).toBe(437);
-    expect(JOURNEY_TARGETS[39]).toBe(437 * 3600);
+    expect(JOURNEY_HOURS).toBe(365);
+    expect(JOURNEY_TARGETS[39]).toBe(365 * 3600);
     for (let i = 1; i < JOURNEY_TARGETS.length; i += 1) expect(JOURNEY_TARGETS[i]).toBeGreaterThan(JOURNEY_TARGETS[i - 1]);
-    expect(JOURNEY_LEVELS[0]).toMatchObject({ id: 1, name: '五行山收悟空', hours: 8, image: '/journey/01.jpg' });
-    expect(JOURNEY_LEVELS[39]).toMatchObject({ id: 40, hours: 16, image: '/journey/40.jpg' });
+    expect(JOURNEY_LEVELS[0]).toMatchObject({ id: 1, name: '五行山收悟空', hours: 7, image: '/journey/01.jpg' });
+    expect(JOURNEY_LEVELS[39]).toMatchObject({ id: 40, hours: 13, image: '/journey/40.jpg' });
   });
 
   it('clears a level exactly on target and starts zero progress', () => {
-    expect(journeyState(0)).toMatchObject({ cleared: 0, currentDone: 0, currentTarget: 8 * 3600, nextAt: 8 * 3600, completed: false });
-    expect(journeyState(8 * 3600 - 1).cleared).toBe(0);
-    const exact = journeyState(8 * 3600);
-    expect(exact.cleared).toBe(1);
+    expect(journeyState(0)).toMatchObject({ totalCleared: 0, currentDone: 0, currentTarget: 7 * 3600, nextAt: 7 * 3600, completed: false });
+    expect(journeyState(7 * 3600 - 1).totalCleared).toBe(0);
+    const exact = journeyState(7 * 3600);
+    expect(exact.totalCleared).toBe(1);
     expect(exact.current?.id).toBe(2);
     expect(exact.currentDone).toBe(0);
-    expect(exact.currentTarget).toBe(15 * 3600);
+    expect(exact.currentTarget).toBe(13 * 3600);
   });
 
   it('crosses several levels at once and loops into next rounds automatically', () => {
-    const jumped = journeyState(23 * 3600);
-    expect(jumped).toMatchObject({ cleared: 2, round: 1, roundCleared: 2, currentDone: 0, completed: false });
+    const jumped = journeyState(20 * 3600);
+    expect(jumped).toMatchObject({ totalCleared: 2, round: 1, roundCleared: 2, currentDone: 0, completed: false });
 
-    const done = journeyState(437 * 3600);
+    const done = journeyState(365 * 3600);
     expect(done).toMatchObject({
       roundsCompleted: 1,
       round: 2,
       roundCleared: 0,
       totalCleared: 40,
-      cleared: 40,
       current: JOURNEY_LEVELS[0],
       currentDone: 0,
-      nextStarRemain: JOURNEY_CYCLE_SECONDS,
       completed: true,
     });
 
@@ -58,7 +53,6 @@ describe('journey levels', () => {
     expect(roundTwo.roundsCompleted).toBe(1);
     expect(roundTwo.round).toBe(2);
     expect(roundTwo.totalCleared).toBeGreaterThan(40);
-    expect(roundTwo.nextStarRemain).toBe((437 * 2 - 500) * 3600);
 
     expect(levelAtTotalCleared(40)).toMatchObject({ round: 1, level: JOURNEY_LEVELS[39] });
     expect(levelAtTotalCleared(41)).toMatchObject({ round: 2, level: JOURNEY_LEVELS[0] });
@@ -66,10 +60,7 @@ describe('journey levels', () => {
     expect(hashSeed('guest-a')).not.toBe(hashSeed('guest-b'));
   });
 
-  it('converts counts to seconds and formats durations', () => {
-    expect(practiceSeconds('count', 30)).toBe(60);
-    expect(practiceSeconds('count', 1800)).toBe(3600);
-    expect(practiceSeconds('time', 3600)).toBe(3600);
+  it('formats durations', () => {
     expect(hm(0)).toBe('0 分');
     expect(hm(59)).toBe('0 分');
     expect(hm(90)).toBe('1 分');
@@ -109,14 +100,3 @@ describe('journey stats', () => {
   });
 });
 
-describe('修行等级', () => {
-  it('4 星=1 月，4 月=1 日，4 日=1 冠，一轮西游一颗星', () => {
-    const run = JOURNEY_HOURS * 3600;
-    expect(journeyRank(0)).toMatchObject({ crown: 0, sun: 0, moon: 0, star: 0 });
-    expect(journeyRank(run)).toMatchObject({ crown: 0, sun: 0, moon: 0, star: 1 });
-    expect(journeyRank(run * 4)).toMatchObject({ crown: 0, sun: 0, moon: 1, star: 0 });
-    expect(journeyRank(run * 16)).toMatchObject({ crown: 0, sun: 1, moon: 0, star: 0 });
-    expect(journeyRank(run * 64)).toMatchObject({ crown: 1, sun: 0, moon: 0, star: 0 });
-    expect(journeyRank(run * 14)).toMatchObject({ crown: 0, sun: 0, moon: 3, star: 2 });
-  });
-});

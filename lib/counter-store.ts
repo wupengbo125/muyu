@@ -60,20 +60,3 @@ export function tap(
     request: { eventId: makeEventId(), date },
   };
 }
-
-/**
- * 用服务端响应校正显示（服务端唯一权威）。
- * total 取较大值：并发快速点击的响应可能乱序返回，避免旧响应把显示拉回倒退。
- */
-export function applyServerTotals(
-  state: CounterState,
-  res: { total: number; today: number; today_date: string },
-): CounterState {
-  const sameDay = res.today_date === state.today_date;
-  const olderDay = res.today_date < state.today_date;
-  return {
-    total: Math.max(state.total, res.total),
-    today: sameDay ? Math.max(state.today, res.today) : olderDay ? state.today : res.today,
-    today_date: olderDay ? state.today_date : res.today_date,
-  };
-}

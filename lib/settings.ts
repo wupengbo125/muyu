@@ -16,7 +16,6 @@ export const ATTENTION_DEFAULT_ENABLED = true;
 export const AUTO_TAP_MIN_SECONDS = 2;
 export const AUTO_TAP_MAX_SECONDS = 10;
 export const AUTO_TAP_DEFAULT_SECONDS = 2;
-export const AUTO_TAP_INTERVAL_MS = AUTO_TAP_DEFAULT_SECONDS * 1000;
 
 export interface Settings {
   captionMs: number;

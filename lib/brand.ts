@@ -9,6 +9,3 @@ export const siteUrl = 'https://muyu.wupengbo.pages.dev';
 // localStorage 命名空间前缀：集中在此，settings 的 key 由它派生。
 // 换品牌时只需改本文件（与 siteUrl 一起），业务代码不动。
 export const storageNamespace = 'muyu';
-
-// 换域名说明文案，展示在设置区 / readme 中复用
-export const domainNote = '换域名 = 改 wrangler.toml 的 name + 改 lib/brand.ts 的 siteUrl（两处）';

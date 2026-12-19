@@ -1,11 +1,5 @@
-import type { TapRequest } from './counter-store';
-
-export interface PendingTap extends TapRequest {
-  counterId: string;
-}
-
 /**
- * 失败重试队列：请求失败时把该次点击原样入队，重试 drain 出来的仍是同一个 {eventId, date}，
+ * 失败重试队列：请求失败时把该次上报原样入队，重试 drain 出来的仍是同一个 {eventId, ...}，
  * 沿用同一 event_id 上报 —— 服务端按 event_id 幂等，重试不重复累加。
  */
 export class PendingQueue<Item extends { eventId: string }> {
@@ -61,13 +55,5 @@ export class PendingQueue<Item extends { eventId: string }> {
 
   get size(): number {
     return this.values().length;
-  }
-}
-
-export class RetryQueue extends PendingQueue<PendingTap> {
-  add(counterId: string, req: TapRequest): void;
-  add(item: PendingTap): void;
-  add(counterId: string | PendingTap, req?: TapRequest): void {
-    super.add(typeof counterId === 'string' ? { counterId, ...req! } : counterId);
   }
 }

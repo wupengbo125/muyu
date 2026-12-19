@@ -2,4 +2,3 @@
 export * from './skins/types';
 export * from './skins/catalog';
 export * from './skins/unlock-rules';
-export * from './skins/storage';

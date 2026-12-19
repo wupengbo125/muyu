@@ -11,7 +11,7 @@ import { makePracticeEditor, PracticeEditor, type PracticeEditorDraft } from './
 import { WishlistSection, WishlistSheets, type Wishlist } from './WishlistSheets';
 import styles from './PracticePages.module.css';
 
-export function durationLabel(seconds: number): string {
+function durationLabel(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
@@ -230,19 +230,10 @@ export function PracticeLibrary() {
     }
   }
 
-  async function startPractice(practice: Practice) {
+  function startPractice(practice: Practice) {
     if (busy) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      try { window.localStorage.setItem('muyu:last-practice', practice.id); } catch {}
-      router.push(`/?counter=${encodeURIComponent(practice.id)}`);
-    } catch (failure) {
-      showError(failure);
-    } finally {
-      setBusy(false);
-    }
+    try { window.localStorage.setItem('muyu:last-practice', practice.id); } catch {}
+    router.push(`/?counter=${encodeURIComponent(practice.id)}`);
   }
 
   async function movePractice(item: Practice, direction: number) {

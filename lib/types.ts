@@ -20,18 +20,3 @@ export interface Counter {
   idle_seconds?: number;
   min_seconds?: number;
 }
-
-export interface TapResult {
-  total: number;
-  today: number;
-  today_date: string;
-  event_id: string;
-  applied: boolean;
-}
-
-export interface ImageView {
-  id: string;
-  url: string;
-  content_type: string | null;
-  created_at: string;
-}

@@ -19,7 +19,6 @@ export const practiceInput = z.object({
 // 只剩发愿一种内容，但数据库里的 kind 列（reviews / likes / favorites）仍写 'practices'。
 export type ContentKind = 'practices';
 export type Content = Practice;
-export const contentTable = () => 'practices';
 export interface ContentRow {
   id: string;
   owner_id: string;

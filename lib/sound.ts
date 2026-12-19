@@ -37,64 +37,49 @@ let activeAttentionSource: AudioBufferSourceNode | null = null;
 let attentionPlaySeq = 0;
 let iosAudioUnlocked = false;
 
-function fetchVoiceData(voice: FishSoundId): Promise<ArrayBuffer | null> {
-  const cached = voiceDataPromises.get(voice);
+function fetchAudioData<Id extends string>(
+  cache: Map<Id, Promise<ArrayBuffer | null>>,
+  id: Id,
+  src: string,
+): Promise<ArrayBuffer | null> {
+  const cached = cache.get(id);
   if (cached) return cached;
   if (typeof window === 'undefined') return Promise.resolve(null);
-  const { src } = getFishSound(voice);
   const p = fetch(src)
     .then((r) => {
       if (!r.ok) {
-        voiceDataPromises.delete(voice);
+        cache.delete(id);
         return null;
       }
       return r.arrayBuffer() as Promise<ArrayBuffer>;
     })
     .catch(() => {
-      voiceDataPromises.delete(voice);
+      cache.delete(id);
       return null;
     });
-  voiceDataPromises.set(voice, p);
+  cache.set(id, p);
   return p;
 }
 
-function fetchAttentionData(sound: AttentionSoundId): Promise<ArrayBuffer | null> {
-  const cached = attentionDataPromises.get(sound);
-  if (cached) return cached;
-  if (typeof window === 'undefined') return Promise.resolve(null);
-  const { src } = getAttentionSound(sound);
-  const p = fetch(src)
-    .then((r) => {
-      if (!r.ok) {
-        attentionDataPromises.delete(sound);
-        return null;
-      }
-      return r.arrayBuffer() as Promise<ArrayBuffer>;
-    })
-    .catch(() => {
-      attentionDataPromises.delete(sound);
-      return null;
-    });
-  attentionDataPromises.set(sound, p);
-  return p;
+function resetAudioContext(): void {
+  if (!audioCtx) return;
+  try { audioCtx.close(); } catch {}
+  audioCtx = null;
+  voiceBuffers.clear();
+  attentionBuffers.clear();
+  activeAttentionSource = null;
 }
 
 // 浏览器端预先拉取当前所选木鱼音色与别走神音效，避免首敲延迟
 if (typeof window !== 'undefined') {
   const initial = loadSettings();
-  void fetchVoiceData(initial.soundVoice);
-  void fetchAttentionData(initial.attentionSound);
+  void fetchAudioData(voiceDataPromises, initial.soundVoice, getFishSound(initial.soundVoice).src);
+  void fetchAudioData(attentionDataPromises, initial.attentionSound, getAttentionSound(initial.attentionSound).src);
 }
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && audioCtx) {
-      try { audioCtx.close(); } catch {}
-      audioCtx = null;
-      voiceBuffers.clear();
-      attentionBuffers.clear();
-      activeAttentionSource = null;
-    }
+    if (document.hidden) resetAudioContext();
   });
 }
 
@@ -124,11 +109,7 @@ function getAudioContext(): AudioContext | null {
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     if (audioCtx && ((audioCtx.state as string) === 'interrupted' || audioCtx.state === 'closed')) {
-      try { audioCtx.close(); } catch {}
-      audioCtx = null;
-      voiceBuffers.clear();
-      attentionBuffers.clear();
-      activeAttentionSource = null;
+      resetAudioContext();
     }
     if (!audioCtx) {
       audioCtx = new Ctor();
@@ -145,7 +126,7 @@ function getAudioContext(): AudioContext | null {
 function decodeVoice(ac: AudioContext, voice: FishSoundId): Promise<AudioBuffer | null> {
   const ready = voiceBuffers.get(voice);
   if (ready) return Promise.resolve(ready);
-  return fetchVoiceData(voice)
+  return fetchAudioData(voiceDataPromises, voice, getFishSound(voice).src)
     .then((buf) => {
       if (!buf || ac.state === 'closed') return null;
       return ac.decodeAudioData(buf.slice(0));
@@ -163,7 +144,7 @@ function decodeVoice(ac: AudioContext, voice: FishSoundId): Promise<AudioBuffer 
 function decodeAttention(ac: AudioContext, sound: AttentionSoundId): Promise<AudioBuffer | null> {
   const ready = attentionBuffers.get(sound);
   if (ready) return Promise.resolve(ready);
-  return fetchAttentionData(sound)
+  return fetchAudioData(attentionDataPromises, sound, getAttentionSound(sound).src)
     .then((buf) => {
       if (!buf || ac.state === 'closed') return null;
       return ac.decodeAudioData(buf.slice(0));
@@ -237,7 +218,7 @@ function playBuffer(ac: AudioContext, voice: FishSoundId): void {
 export function preloadWoodFishSound(voice?: FishSoundId): void {
   try {
     const id = resolveFishSound(voice ?? loadSettings().soundVoice);
-    void fetchVoiceData(id);
+    void fetchAudioData(voiceDataPromises, id, getFishSound(id).src);
   } catch {
     /* 静默 */
   }
@@ -247,7 +228,7 @@ export function preloadWoodFishSound(voice?: FishSoundId): void {
 export function preloadAttentionSound(sound?: AttentionSoundId): void {
   try {
     const id = resolveAttentionSound(sound ?? loadSettings().attentionSound);
-    void fetchAttentionData(id);
+    void fetchAudioData(attentionDataPromises, id, getAttentionSound(id).src);
   } catch {
     /* 静默 */
   }

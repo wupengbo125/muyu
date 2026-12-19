@@ -61,8 +61,3 @@ export function skinTierKey(tier: FishSkinTier | string): FishSkinTierKey {
 export function hasSkinStageEffect(skin: FishSkin): boolean {
   return Boolean(skin.scene && skin.scene.effect !== 'glow');
 }
-
-/** 兼容旧引用：传说与至臻拥有专属环绕动态光相特效。 */
-export function hasSkinSceneBackground(skin: FishSkin): boolean {
-  return hasSkinStageEffect(skin);
-}

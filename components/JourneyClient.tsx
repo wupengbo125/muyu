@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, Crown, Lock, Moon, Sparkles, Star, Sun, X } from 'lucide-react';
+import { Check, Lock, Sparkles, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { readCache } from '@/lib/cache';
 import {
@@ -12,7 +12,6 @@ import {
 } from '@/lib/fish-skins';
 import { useSkin } from './SkinContext';
 import { JOURNEY_LEVELS, JOURNEY_TARGETS, journeyState, hm, levelAtTotalCleared } from '@/lib/journey';
-import { journeyRank } from '@/lib/journey-rank';
 import { publishJourneyStats } from '@/lib/journey-sync';
 import type { JourneyStats } from '@/lib/journey-stats';
 import { FishStageEffect } from './FishStageEffect';
@@ -51,13 +50,7 @@ export function JourneyClient() {
     if (!stats) return;
     let rawPrevious: string | null = null;
     try { rawPrevious = window.localStorage.getItem('muyu:journey-cleared'); } catch {}
-    if (rawPrevious === null) {
-      try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
-      syncJourney(stats, { recordPending: false });
-      publishJourneyStats(stats);
-      return;
-    }
-    const previous = Number(rawPrevious);
+    const previous = rawPrevious === null ? NaN : Number(rawPrevious);
     if (!Number.isFinite(previous)) {
       try { window.localStorage.setItem('muyu:journey-cleared', String(state.totalCleared)); } catch {}
       syncJourney(stats, { recordPending: false });
@@ -75,7 +68,7 @@ export function JourneyClient() {
       return;
     }
     publishJourneyStats(stats);
-  }, [stats, state.totalCleared, seed, syncJourney, acknowledgeUnlock]);
+  }, [stats, state.totalCleared, syncJourney, acknowledgeUnlock]);
 
   useEffect(() => {
     if (!celebrating) return;
@@ -131,11 +124,9 @@ export function JourneyClient() {
       </main>
     );
   }
-  const rank = journeyRank(stats.seconds);
   const clearedInfo = celebrating ? levelAtTotalCleared(celebrating) : null;
   const roundTreasures = getRoundTreasureSkins(state.round, seed);
   const progress = Math.min(100, (state.currentDone / Math.max(1, state.currentTarget)) * 100);
-  const hasRankIcons = rank.crown > 0 || rank.sun > 0 || rank.moon > 0 || rank.star > 0;
   const unlockedHasFx = unlockedSkin ? hasSkinStageEffect(unlockedSkin) : false;
   const unlockedTierKey = unlockedSkin ? skinTierKey(unlockedSkin.tier) : 'basic';
 
@@ -145,13 +136,9 @@ export function JourneyClient() {
         <div><p className="eyebrow">修行里程</p><h1 className="page-title">西游取经</h1></div>
       </header>
 
-      {(hasRankIcons || state.roundsCompleted > 0) && (
-        <div className={styles.rank} aria-label="修行等级">
-          {Array.from({ length: rank.crown }, (_, index) => <Crown key={`crown-${index}`} size={18} aria-hidden />)}
-          {Array.from({ length: rank.sun }, (_, index) => <Sun key={`sun-${index}`} size={18} aria-hidden />)}
-          {Array.from({ length: rank.moon }, (_, index) => <Moon key={`moon-${index}`} size={18} aria-hidden />)}
-          {Array.from({ length: rank.star }, (_, index) => <Star key={`star-${index}`} size={18} aria-hidden />)}
-          {state.roundsCompleted > 0 && <span className={styles.roundBadge}>第 {state.round} 轮</span>}
+      {state.roundsCompleted > 0 && (
+        <div className={styles.rank} aria-label="修行轮次">
+          <span className={styles.roundBadge}>第 {state.round} 轮</span>
         </div>
       )}
 
@@ -174,7 +161,7 @@ export function JourneyClient() {
         <span>{hrsPercent(state)}</span>
       </div>
       <p className={styles.remain}>
-        累计修行 {hm(state.seconds)} · 距本关差 {hm(state.levelRemain)} · 距第 {state.roundsCompleted + 1} 颗星差 {hm(state.nextStarRemain)}
+        累计修行 {hm(state.seconds)} · 距本关差 {hm(state.levelRemain)}
       </p>
 
       <section className={styles.stats} aria-label="修行统计">

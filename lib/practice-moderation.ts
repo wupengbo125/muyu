@@ -19,12 +19,6 @@ export function getDefaultModerationAdapter(): PracticeModerationAdapter {
   return adapter;
 }
 
-export function setPracticeModerationAdapter(next: PracticeModerationAdapter): () => void {
-  const previous = adapter;
-  adapter = next;
-  return () => { adapter = previous; };
-}
-
 export function contentSnapshot(content: Practice): Practice {
   const { personal_total, reviews, ...snapshot } = content;
   return { ...snapshot, visibility: 'public', likes: 0, liked: false, favorited: false };

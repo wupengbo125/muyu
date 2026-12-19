@@ -1,7 +1,7 @@
 import type { FishSkin } from './types';
 
-export const ROUND1_TREASURE_LEVELS = [2, 6, 12, 18, 25, 33, 40] as const;
-export const ROUND2_TREASURE_LEVELS = [14, 27, 40] as const;
+export const ROUND1_TREASURE_LEVELS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40] as const;
+export const ROUND2_TREASURE_LEVELS = [] as const;
 
 /**
  * 全部木鱼皮肤清单（新增 / 下架皮肤只需维护此文件）：

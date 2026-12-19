@@ -79,25 +79,14 @@ export function AdminSkinEventsPanel({
     void loadEvents();
   }, []);
 
-  const resetForm = () => {
+  const resetForm = (open = false) => {
     const range = defaultRange();
     setEditingId(null);
     setTitle('');
     setStartsAt(range.startsAt);
     setEndsAt(range.endsAt);
     setSelectedSkins([]);
-    setShowForm(false);
-    setError(null);
-  };
-
-  const startCreate = () => {
-    const range = defaultRange();
-    setEditingId(null);
-    setTitle('');
-    setStartsAt(range.startsAt);
-    setEndsAt(range.endsAt);
-    setSelectedSkins([]);
-    setShowForm(true);
+    setShowForm(open);
     setError(null);
   };
 
@@ -212,7 +201,7 @@ export function AdminSkinEventsPanel({
             <div className="admin-events-head">
               <span className="admin-events-hint">设置节庆限免活动，全员在活动期内可免费体验所选木鱼皮肤</span>
               {!showForm && (
-                <button type="button" className="secondary-button admin-new-btn" onClick={startCreate}>
+                <button type="button" className="secondary-button admin-new-btn" onClick={() => resetForm(true)}>
                   <Plus size={15} />新建活动
                 </button>
               )}
@@ -297,7 +286,7 @@ export function AdminSkinEventsPanel({
                   <button type="button" className="primary-button" disabled={saving} onClick={() => void submitForm()}>
                     {saving ? '保存中…' : editingId ? '保存修改' : '发布活动'}
                   </button>
-                  <button type="button" className="secondary-button" disabled={saving} onClick={resetForm}>
+                  <button type="button" className="secondary-button" disabled={saving} onClick={() => resetForm(false)}>
                     取消
                   </button>
                 </div>

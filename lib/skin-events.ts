@@ -1,4 +1,3 @@
-import { storageNamespace } from './brand';
 import { isFishSkin, type FishSkinId } from './fish-skins';
 
 export interface SkinEvent {
@@ -35,9 +34,6 @@ export interface SkinEventRow {
   created_at: string;
   updated_at: string;
 }
-
-export const SKIN_EVENTS_CACHE_KEY = `${storageNamespace}:active-skin-events`;
-export const SKIN_EVENTS_UPDATED_EVENT = `${storageNamespace}:skin-events-updated`;
 
 export function parseSkinIds(raw: unknown): FishSkinId[] {
   let list: unknown[] = [];
@@ -104,64 +100,4 @@ export function buildActiveSkinEventsPayload(
     for (const id of ev.skinIds) freeSet.add(id);
   }
   return { events: active, freeSkinIds: Array.from(freeSet) };
-}
-
-export function readCachedActiveSkinEvents(nowMs = Date.now()): ActiveSkinEventsPayload {
-  if (typeof window === 'undefined') return { events: [], freeSkinIds: [] };
-  try {
-    const raw = window.localStorage.getItem(SKIN_EVENTS_CACHE_KEY);
-    if (!raw) return { events: [], freeSkinIds: [] };
-    const parsed = JSON.parse(raw) as { events?: ActiveSkinEvent[] };
-    if (!Array.isArray(parsed?.events)) return { events: [], freeSkinIds: [] };
-    const valid: ActiveSkinEvent[] = [];
-    const freeSet = new Set<FishSkinId>();
-    for (const ev of parsed.events) {
-      if (!ev || typeof ev.id !== 'string' || typeof ev.title !== 'string') continue;
-      const start = Date.parse(ev.startsAt);
-      const end = Date.parse(ev.endsAt);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || !(start <= nowMs && nowMs < end)) continue;
-      const skinIds = parseSkinIds(ev.skinIds);
-      valid.push({ id: ev.id, title: ev.title, skinIds, startsAt: ev.startsAt, endsAt: ev.endsAt });
-      for (const id of skinIds) freeSet.add(id);
-    }
-    return { events: valid, freeSkinIds: Array.from(freeSet) };
-  } catch {
-    return { events: [], freeSkinIds: [] };
-  }
-}
-
-export function saveCachedActiveSkinEvents(payload: ActiveSkinEventsPayload): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(SKIN_EVENTS_CACHE_KEY, JSON.stringify(payload));
-  } catch {
-    /* 忽略配额错误 */
-  }
-  window.dispatchEvent(new CustomEvent(SKIN_EVENTS_UPDATED_EVENT, { detail: payload }));
-}
-
-export async function fetchActiveSkinEvents(): Promise<ActiveSkinEventsPayload> {
-  try {
-    const res = await fetch('/api/skin-events', { credentials: 'same-origin', cache: 'no-store' });
-    if (!res.ok) return readCachedActiveSkinEvents();
-    const data = (await res.json()) as Partial<ActiveSkinEventsPayload>;
-    const events = Array.isArray(data.events)
-      ? data.events.map((ev) => ({
-          id: String(ev.id),
-          title: String(ev.title),
-          skinIds: parseSkinIds(ev.skinIds),
-          startsAt: String(ev.startsAt),
-          endsAt: String(ev.endsAt),
-        }))
-      : [];
-    const freeSet = new Set<FishSkinId>();
-    for (const ev of events) {
-      for (const id of ev.skinIds) freeSet.add(id);
-    }
-    const payload: ActiveSkinEventsPayload = { events, freeSkinIds: Array.from(freeSet) };
-    saveCachedActiveSkinEvents(payload);
-    return payload;
-  } catch {
-    return readCachedActiveSkinEvents();
-  }
 }
